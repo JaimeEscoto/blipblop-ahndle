@@ -19,6 +19,7 @@ import CreateClinic from './pages/CreateClinic';
 import GlobalLogin from './pages/GlobalLogin';
 import SuperAdminPortal from './pages/SuperAdminPortal';
 import Demo from './pages/Demo';
+import Terms from './pages/Terms';
 import InstallPrompt from './components/InstallPrompt';
 import { useAuth } from './auth/AuthContext';
 
@@ -35,6 +36,7 @@ export default function App() {
         {/* Públicas (sin clínica) */}
         <Route path="/" element={<Landing />} />
         <Route path="/crear-clinica" element={<CreateClinic />} />
+        <Route path="/terminos" element={<Terms />} />
         <Route path="/login" element={<GlobalLogin />} />
         <Route path="/cita/:code" element={<PublicAppointment />} />
         <Route path="/consentimiento/:code" element={<PublicConsent />} />
