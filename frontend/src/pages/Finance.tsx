@@ -2,17 +2,24 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, Procedure, Invoice, InvoiceDetail, FinanceSettings, FinanceReport, Doctor, Appointment, User, PaymentMethod, InvoiceStatus, InvoiceType } from '../api/client';
 import { formatMoney, currencySymbol } from '../utils/money';
-import { generateInvoicePDF } from '../utils/generateInvoicePDF';
+import { generateInvoicePDF, invoiceClinicFrom } from '../utils/generateInvoicePDF';
 import { currentSlug, withSlug } from '../tenant';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { todayISO } from '../utils/date';
 import { Plus, Trash2, Pencil, FileText, Calendar, X, Receipt, Wallet, BarChart3, Search, CreditCard, Banknote, Smartphone, MoreHorizontal, Printer, Package } from 'lucide-react';
 
+// Genera el PDF con el membrete de la clínica. Si los ajustes no habían
+// cargado todavía, los pide en ese momento.
+async function buildInvoicePdf(invoice: InvoiceDetail, settings: FinanceSettings | null, currency: string) {
+  const s = settings ?? await api.finance.settings().catch(() => null);
+  return generateInvoicePDF(invoice, invoiceClinicFrom(s, currentSlug() || 'clinica', currency));
+}
+
 // Sube el PDF de la factura al storage (best-effort: si falla, no rompe la creación).
-async function uploadInvoicePdf(invoice: InvoiceDetail, currency: string) {
+async function uploadInvoicePdf(invoice: InvoiceDetail, settings: FinanceSettings | null, currency: string) {
   try {
-    const blob = await generateInvoicePDF(invoice, { name: 'Clínica', slug: currentSlug() || 'clinica', currency });
+    const blob = await buildInvoicePdf(invoice, settings, currency);
     await api.invoices.uploadPdf(invoice.id, blob);
   } catch (e) {
     console.warn('No se pudo guardar el PDF de la factura en storage:', e);
@@ -378,7 +385,7 @@ function InvoicesTab({ currency, settings, prefilledAppointmentId, openInvoiceId
 
       {detail && (
         <InvoiceDetailModal
-          invoice={detail} currency={currency}
+          invoice={detail} currency={currency} settings={settings}
           onClose={() => { setDetail(null); load(); }}
           onChange={async () => refreshDetail(detail.id)}
         />
@@ -500,7 +507,7 @@ function CreateInvoiceModal({ currency, settings, mode, prefilledAppointmentId, 
       // Inmediatamente cerramos el modal y refrescamos la lista de facturas
       onCreated();
       // El PDF se genera y sube a almacenamiento en segundo plano sin congelar la UI
-      uploadInvoicePdf(created, currency).catch(err => {
+      uploadInvoicePdf(created, settings, currency).catch(err => {
         console.warn('Subida asíncrona de PDF en segundo plano:', err);
       });
     } catch (e: any) { setError(e.message); }
@@ -642,8 +649,9 @@ function CreateInvoiceModal({ currency, settings, mode, prefilledAppointmentId, 
 
 // ── Modal: detalle de factura + abonos ──────────────────────────────────
 
-function InvoiceDetailModal({ invoice, currency, onClose, onChange }: {
-  invoice: InvoiceDetail; currency: string; onClose: () => void; onChange: () => Promise<void>;
+function InvoiceDetailModal({ invoice, currency, settings, onClose, onChange }: {
+  invoice: InvoiceDetail; currency: string; settings: FinanceSettings | null;
+  onClose: () => void; onChange: () => Promise<void>;
 }) {
   const navigate = useNavigate();
   const [showPayment, setShowPayment] = useState(false);
@@ -677,7 +685,7 @@ function InvoiceDetailModal({ invoice, currency, onClose, onChange }: {
       await api.invoices.setStatus(invoice.id, 'issued');
       await onChange();
       api.invoices.get(invoice.id).then(fresh => {
-        uploadInvoicePdf(fresh, currency).catch(() => {});
+        uploadInvoicePdf(fresh, settings, currency).catch(() => {});
       }).catch(() => {});
     } finally { setIssuing(false); }
   };
@@ -685,7 +693,7 @@ function InvoiceDetailModal({ invoice, currency, onClose, onChange }: {
   const print = async () => {
     try {
       // Si el PDF aún no se generó (o se actualizó), lo regeneramos ahora con los abonos actuales
-      const blob = await generateInvoicePDF(invoice, { name: 'Clínica', slug: currentSlug() || 'clinica', currency });
+      const blob = await buildInvoicePdf(invoice, settings, currency);
       // Sube el PDF actualizado (best-effort)
       api.invoices.uploadPdf(invoice.id, blob).catch(() => {});
       // Abre en nueva pestaña inmediatamente sin esperar al upload

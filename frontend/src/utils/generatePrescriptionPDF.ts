@@ -1,29 +1,9 @@
 import { jsPDF } from 'jspdf';
 import { Prescription, FinanceSettings, User } from '../api/client';
 import { ageFrom } from './date';
+import { loadImageDataUrl, imageFormat } from './pdfImages';
 
 type RGB = [number, number, number];
-
-async function loadImageDataUrl(url: string): Promise<string | null> {
-  if (url.startsWith('data:')) return url;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    return await new Promise<string | null>(resolve => {
-      const r = new FileReader();
-      r.onloadend = () => resolve(r.result as string);
-      r.onerror = () => resolve(null);
-      r.readAsDataURL(blob);
-    });
-  } catch { return null; }
-}
-
-function imageFormat(dataUrl: string): string | null {
-  const m = /^data:image\/(png|jpe?g)/i.exec(dataUrl);
-  if (!m) return null; // jsPDF no dibuja webp/svg de forma fiable
-  return m[1].toLowerCase() === 'png' ? 'PNG' : 'JPEG';
-}
 
 export interface PrescriptionPdfInput {
   prescription: Prescription;
