@@ -7,6 +7,7 @@ import LanguageToggle from '../components/LanguageToggle';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { COUNTRIES } from '../data/countries';
+import { TIMEZONE_OPTIONS, timezoneForCountry, currentTimeIn } from '../data/timezones';
 
 function fmtBytes(b: number): string {
   if (b < 1_000_000) return `${(b / 1024).toFixed(0)} KB`;
@@ -39,6 +40,7 @@ export default function Settings() {
     currency: 'HNL',
     tax_rate: '0',
     default_country: 'HN',
+    timezone: 'America/Tegucigalpa',
     address: '',
     tax_id: '',
     phone: '',
@@ -58,6 +60,7 @@ export default function Settings() {
         currency: s.currency,
         tax_rate: String(s.tax_rate),
         default_country: s.default_country || 'HN',
+        timezone: s.timezone || 'America/Tegucigalpa',
         address: s.address || '',
         tax_id: s.tax_id || '',
         phone: s.phone || '',
@@ -104,6 +107,7 @@ export default function Settings() {
         currency: financeForm.currency,
         tax_rate: Number(financeForm.tax_rate) || 0,
         default_country: financeForm.default_country,
+        timezone: financeForm.timezone,
         address: financeForm.address,
         tax_id: financeForm.tax_id,
         phone: financeForm.phone,
@@ -320,9 +324,27 @@ export default function Settings() {
                 <div className="mt-3">
                   <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">País por defecto</label>
                   <select className="input" value={financeForm.default_country}
-                    onChange={e => setFinanceForm({ ...financeForm, default_country: e.target.value })}>
+                    onChange={e => {
+                      // Sugerimos la zona horaria del país al cambiarlo.
+                      const tz = timezoneForCountry(e.target.value);
+                      setFinanceForm({ ...financeForm, default_country: e.target.value, ...(tz ? { timezone: tz } : {}) });
+                    }}>
                     {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
                   </select>
+                </div>
+
+                <div className="mt-3">
+                  <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">Zona horaria</label>
+                  <select className="input" value={financeForm.timezone}
+                    onChange={e => setFinanceForm({ ...financeForm, timezone: e.target.value })}>
+                    {!TIMEZONE_OPTIONS.some(o => o.tz === financeForm.timezone) && (
+                      <option value={financeForm.timezone}>{financeForm.timezone}</option>
+                    )}
+                    {TIMEZONE_OPTIONS.map(o => <option key={o.tz} value={o.tz}>{o.label}</option>)}
+                  </select>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">
+                    Hora actual en la clínica: {currentTimeIn(financeForm.timezone)}. Define qué es "hoy" para citas, facturas y reportes.
+                  </p>
                 </div>
               </div>
 

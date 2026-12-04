@@ -5,6 +5,7 @@ import { randomBytes, createHash } from 'crypto';
 import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 import { generatePublicCode } from './utils/code';
+import { countryTimezoneMap, DEFAULT_TIMEZONE } from './lib/time';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -660,6 +661,77 @@ export async function initDB() {
     CREATE INDEX IF NOT EXISTS appointments_plan_idx
       ON appointments(treatment_plan_id, session_number);
   `);
+
+  // --- Migración: zona horaria por clínica ---
+  // Antes "hoy" se calculaba con America/Bogota fijo (citas) o con UTC
+  // (facturas, abonos, reportes). Cada clínica guarda ahora su zona IANA; las
+  // existentes se rellenan según su país por defecto.
+  await pool.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS timezone TEXT`);
+  const tzMap = countryTimezoneMap();
+  for (const [country, tz] of Object.entries(tzMap)) {
+    await pool.query(
+      `UPDATE clinics SET timezone = $1 WHERE timezone IS NULL AND default_country = $2`,
+      [tz, country]
+    );
+  }
+  await pool.query(`UPDATE clinics SET timezone = $1 WHERE timezone IS NULL`, [DEFAULT_TIMEZONE]);
+  await pool.query(`
+    ALTER TABLE clinics ALTER COLUMN timezone SET DEFAULT '${DEFAULT_TIMEZONE}';
+    ALTER TABLE clinics ALTER COLUMN timezone SET NOT NULL;
+  `);
+
+  // --- Migración: recetas médicas ---
+  // items es un arreglo JSON de medicamentos:
+  //   [{ medication, dose, frequency, duration, instructions }]
+  // Los datos del médico se guardan como snapshot: la receta es un documento
+  // emitido y debe reimprimirse igual aunque luego se edite o borre el médico.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS prescriptions (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      doctor_id INTEGER REFERENCES doctors(id) ON DELETE SET NULL,
+      appointment_id INTEGER REFERENCES appointments(id) ON DELETE SET NULL,
+      date DATE NOT NULL,
+      items JSONB NOT NULL DEFAULT '[]',
+      notes TEXT,
+      doctor_name TEXT,
+      doctor_specialty TEXT,
+      doctor_license TEXT,
+      allergy_override BOOLEAN NOT NULL DEFAULT false,
+      created_by_email TEXT,
+      created_by_name TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS prescriptions_user_idx
+      ON prescriptions(clinic_id, user_id, date DESC);
+
+    CREATE TABLE IF NOT EXISTS prescription_templates (
+      id SERIAL PRIMARY KEY,
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      items JSONB NOT NULL DEFAULT '[]',
+      notes TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS prescription_templates_clinic_idx
+      ON prescription_templates(clinic_id);
+  `);
+
+  // --- Novedad: Recetas médicas ---
+  try {
+    const releaseTitle = '💊 ¡Nuevas Recetas Médicas en PDF!';
+    const releaseBody = 'Desde el expediente del paciente, en la pestaña **Recetas**, ya puedes emitir recetas con el membrete de tu clínica, guardar plantillas frecuentes (ej. "Post-extracción") y repetir recetas anteriores. El sistema te **avisa si un medicamento choca con las alergias** registradas del paciente.';
+    const existing = await pool.query(`SELECT id FROM release_notes WHERE title = $1`, [releaseTitle]);
+    if (!existing.rows[0]) {
+      await pool.query(
+        `INSERT INTO release_notes (icon, title, body, published_at) VALUES ('💊', $1, $2, NOW())`,
+        [releaseTitle, releaseBody]
+      );
+    }
+  } catch (e) {
+    console.warn('No se pudo insertar la novedad de recetas:', e);
+  }
 }
 
 export default pool;

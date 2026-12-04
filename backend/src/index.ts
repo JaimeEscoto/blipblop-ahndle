@@ -27,6 +27,7 @@ import trackingRouter from './routes/tracking';
 import demoRouter from './routes/demo';
 import treatmentsRouter from './routes/treatments';
 import releaseNotesRouter from './routes/releaseNotes';
+import prescriptionsRouter from './routes/prescriptions';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -84,6 +85,7 @@ app.use('/api/invoices', invoicesRouter);
 app.use('/api/finance', financeRouter);
 app.use('/api/treatments', treatmentsRouter);
 app.use('/api/release-notes', releaseNotesRouter);
+app.use('/api/prescriptions', prescriptionsRouter);
 
 initDB()
   .then(() => app.listen(PORT, () => console.log(`Servidor en http://localhost:${PORT}`)))

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import pool from '../database';
 import { requireAuth, requireClinicMember } from '../auth';
 import { requireClinic } from '../tenant';
+import { clinicToday, monthStart, isValidTimeZone } from '../lib/time';
 import { clampTaxRate, computeBalance } from '../lib/finance';
 
 const router = Router();
@@ -9,12 +10,15 @@ router.use(requireClinic, requireAuth, requireClinicMember);
 
 // ── Ajustes financieros de la clínica ────────────────────────────────────
 
+// `name` se incluye para el membrete de los PDF (facturas, recetas).
+const SETTINGS_COLUMNS = 'name, currency, tax_rate, next_invoice_number, default_country, timezone, address, tax_id, phone, logo_url';
+
 router.get('/settings', async (req: Request, res: Response) => {
   const { rows } = await pool.query(
-    'SELECT currency, tax_rate, next_invoice_number, default_country, address, tax_id, phone, logo_url FROM clinics WHERE id = $1',
+    `SELECT ${SETTINGS_COLUMNS} FROM clinics WHERE id = $1`,
     [req.clinic!.id]
   );
-  res.json(rows[0] || { currency: 'HNL', tax_rate: 0, next_invoice_number: 1, default_country: 'HN', address: null, tax_id: null, phone: null, logo_url: null });
+  res.json(rows[0] || { name: req.clinic!.name, currency: 'HNL', tax_rate: 0, next_invoice_number: 1, default_country: 'HN', timezone: req.clinic!.timezone, address: null, tax_id: null, phone: null, logo_url: null });
 });
 
 router.put('/settings', async (req: Request, res: Response) => {
@@ -28,13 +32,21 @@ router.put('/settings', async (req: Request, res: Response) => {
   const taxId = req.body.tax_id ? String(req.body.tax_id).trim().slice(0, 50) : null;
   const phone = req.body.phone ? String(req.body.phone).trim().slice(0, 40) : null;
   const logoUrl = req.body.logo_url ? String(req.body.logo_url).trim() : null;
+  // Zona horaria: opcional (clientes viejos no la mandan → se conserva la actual).
+  let timezone = req.clinic!.timezone;
+  if (req.body.timezone !== undefined && req.body.timezone !== null && req.body.timezone !== '') {
+    if (!isValidTimeZone(req.body.timezone)) {
+      return res.status(400).json({ error: 'Zona horaria inválida' });
+    }
+    timezone = String(req.body.timezone);
+  }
 
   const { rows } = await pool.query(
     `UPDATE clinics
-     SET currency = $1, tax_rate = $2, default_country = $3, address = $4, tax_id = $5, phone = $6, logo_url = $7
-     WHERE id = $8
-     RETURNING currency, tax_rate, next_invoice_number, default_country, address, tax_id, phone, logo_url`,
-    [currency, taxRate, defaultCountry, address, taxId, phone, logoUrl, req.clinic!.id]
+     SET currency = $1, tax_rate = $2, default_country = $3, address = $4, tax_id = $5, phone = $6, logo_url = $7, timezone = $8
+     WHERE id = $9
+     RETURNING ${SETTINGS_COLUMNS}`,
+    [currency, taxRate, defaultCountry, address, taxId, phone, logoUrl, timezone, req.clinic!.id]
   );
   res.json(rows[0]);
 });
@@ -95,8 +107,8 @@ router.get('/balance/:userId', async (req: Request, res: Response) => {
 // ── Reporte de ingresos ──────────────────────────────────────────────────
 
 router.get('/report', async (req: Request, res: Response) => {
-  const today = new Date().toISOString().slice(0, 10);
-  const startMonth = today.slice(0, 8) + '01';
+  const today = clinicToday(req.clinic!.timezone);
+  const startMonth = monthStart(today);
   const from = (req.query.from as string) || startMonth;
   const to = (req.query.to as string) || today;
   const clinicId = req.clinic!.id;

@@ -232,12 +232,28 @@ export interface PatientBalance {
   invoices_count: number; pending_count: number;
 }
 export interface FinanceSettings {
+  name?: string;
   currency: string; tax_rate: number; next_invoice_number: number;
   default_country: string;
+  timezone?: string;
   address?: string | null;
   tax_id?: string | null;
   phone?: string | null;
   logo_url?: string | null;
+}
+export interface PrescriptionItem {
+  medication: string; dose: string; frequency: string; duration: string; instructions: string;
+}
+export interface Prescription {
+  id: number; user_id: number; doctor_id: number | null; appointment_id: number | null;
+  date: string; items: PrescriptionItem[]; notes: string | null;
+  doctor_name: string | null; doctor_specialty: string | null; doctor_license: string | null;
+  allergy_override: boolean;
+  created_by_email: string | null; created_by_name: string | null; created_at: string;
+  user_name: string;
+}
+export interface PrescriptionTemplate {
+  id: number; name: string; items: PrescriptionItem[]; notes: string | null; created_at: string;
 }
 export interface FinanceReport {
   from: string; to: string;
@@ -617,6 +633,18 @@ export const api = {
     rename: (id: number, file_name: string) => request<Attachment>(`/attachments/${id}`, { method: 'PATCH', body: JSON.stringify({ file_name }) }),
     delete: (id: number) => request<{ id: number }>(`/attachments/${id}`, { method: 'DELETE' }),
     usage: () => request<StorageUsage>('/attachments/usage'),
+  },
+  prescriptions: {
+    list: (userId: number) => request<Prescription[]>(`/prescriptions?user_id=${userId}`),
+    create: (d: {
+      user_id: number; doctor_id: number; appointment_id?: number | null; date?: string;
+      items: PrescriptionItem[]; notes?: string; allergy_override?: boolean;
+    }) => request<Prescription>('/prescriptions', { method:'POST', body:JSON.stringify(d) }),
+    delete: (id: number) => request<Prescription>(`/prescriptions/${id}`, { method:'DELETE' }),
+    templates: () => request<PrescriptionTemplate[]>('/prescriptions/templates'),
+    createTemplate: (d: { name: string; items: PrescriptionItem[]; notes?: string }) =>
+      request<PrescriptionTemplate>('/prescriptions/templates', { method:'POST', body:JSON.stringify(d) }),
+    deleteTemplate: (id: number) => request<{ id: number }>(`/prescriptions/templates/${id}`, { method:'DELETE' }),
   },
   reminders: {
     list: () => request<Reminder[]>('/reminders'),

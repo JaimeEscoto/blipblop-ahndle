@@ -1,19 +1,7 @@
 import { jsPDF } from 'jspdf';
-import { InvoiceDetail } from '../api/client';
+import { InvoiceDetail, FinanceSettings } from '../api/client';
 import { formatMoney, currencySymbol } from './money';
-
-async function loadImageDataUrl(url: string): Promise<string | null> {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return await new Promise<string | null>(resolve => {
-      const r = new FileReader();
-      r.onloadend = () => resolve(r.result as string);
-      r.onerror = () => resolve(null);
-      r.readAsDataURL(blob);
-    });
-  } catch { return null; }
-}
+import { loadImageDataUrl, imageFormat } from './pdfImages';
 
 const PAY_METHODS: Record<string, string> = {
   cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', other: 'Otro',
@@ -22,10 +10,28 @@ const STATUS_LABEL: Record<string, string> = {
   draft: 'Borrador', issued: 'Emitida', partial: 'Parcial', paid: 'Pagada', cancelled: 'Anulada',
 };
 
+// Datos de la clínica para el membrete. Salen de /finance/settings; los de
+// contacto son opcionales (la clínica puede no haberlos configurado aún).
+export type InvoiceClinic =
+  Pick<FinanceSettings, 'address' | 'phone' | 'tax_id' | 'logo_url'> & { name: string; slug: string; currency: string };
+
+// Construye el membrete a partir de los ajustes (o valores mínimos si no cargaron).
+export function invoiceClinicFrom(settings: FinanceSettings | null, slug: string, currency: string): InvoiceClinic {
+  return {
+    name: settings?.name || 'Clínica',
+    slug,
+    currency,
+    address: settings?.address ?? null,
+    phone: settings?.phone ?? null,
+    tax_id: settings?.tax_id ?? null,
+    logo_url: settings?.logo_url ?? null,
+  };
+}
+
 // Construye un PDF tipo recibo (carta vertical) y lo devuelve como Blob.
 export async function generateInvoicePDF(
   invoice: InvoiceDetail,
-  clinic: { name: string; slug: string; currency: string },
+  clinic: InvoiceClinic,
 ): Promise<Blob> {
   const W = 210, H = 297; // A4 vertical (mm)
   const doc = new jsPDF({ unit: 'mm', format: [W, H], orientation: 'portrait' });
@@ -36,23 +42,50 @@ export async function generateInvoicePDF(
   const grayLite= [241, 245, 249] as [number, number, number];
   const white   = [255, 255, 255] as [number, number, number];
 
-  const logoData = await loadImageDataUrl('/icono.png');
+  // Logo de la clínica (Ajustes → Membrete); si no hay, el ícono de la app.
+  const logoData = await loadImageDataUrl(clinic.logo_url || '/icono.png');
 
   // ── Encabezado ──────────────────────────────────────────
   doc.setFillColor(...navy);
   doc.rect(0, 0, W, 32, 'F');
 
-  if (logoData) {
-    doc.addImage(logoData, 'PNG', 12, 7, 18, 18);
+  let textX = 12;
+  const fmt = logoData ? imageFormat(logoData) : null;
+  if (logoData && fmt) {
+    try {
+      const props = doc.getImageProperties(logoData);
+      const h = 18;
+      const w = Math.min(36, (props.width / props.height) * h);
+      // Placa blanca: los logos suelen ser oscuros o con fondo transparente
+      // y se perderían sobre la franja azul marino.
+      doc.setFillColor(...white);
+      doc.roundedRect(10, 5, w + 4, h + 4, 2, 2, 'F');
+      doc.addImage(logoData, fmt, 12, 7, w, h);
+      textX = 12 + w + 6;
+    } catch { /* logo ilegible: seguimos sin él */ }
   }
+  // Ancho disponible a la izquierda del bloque "FACTURA #0001".
+  const headW = W - textX - 52;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(...white);
-  doc.text(clinic.name, 34, 14);
+  doc.text(doc.splitTextToSize(clinic.name, headW)[0], textX, 13);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.text(`odontiacloud.com/${clinic.slug}`, 34, 20);
+  doc.setFontSize(8);
+  let hy = 18.5;
+  if (clinic.address) {
+    const lines = doc.splitTextToSize(clinic.address, headW).slice(0, 2);
+    doc.text(lines, textX, hy);
+    hy += lines.length * 3.6;
+  }
+  const idLine = [clinic.phone ? `Tel. ${clinic.phone}` : null, clinic.tax_id ? `RTN: ${clinic.tax_id}` : null]
+    .filter(Boolean).join(' · ');
+  if (idLine) {
+    doc.text(idLine, textX, hy);
+  } else if (!clinic.address) {
+    doc.text(`odontiacloud.com/${clinic.slug}`, textX, hy);
+  }
 
   // Bloque "FACTURA #0001" arriba a la derecha
   doc.setFont('helvetica', 'bold');

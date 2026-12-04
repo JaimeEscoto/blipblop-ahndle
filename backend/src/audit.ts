@@ -11,6 +11,7 @@ const ENTITY_LABELS: Record<string, string> = {
   invitations: 'Invitación',
   'medical/records': 'Registro clínico',
   'medical/info': 'Información médica',
+  prescriptions: 'Receta',
 };
 
 // Campos sensibles que nunca se guardan en la bitácora.
@@ -165,6 +166,19 @@ function buildEntry(
       if (method === 'POST') return { action: 'Creó', entity: 'Registro clínico', entityId: id, summary: `Registró una atención clínica${dx}` };
       if (method === 'DELETE') return { action: 'Eliminó', entity: 'Registro clínico', entityId: id, summary: tag('Eliminó un registro clínico') };
       return { action: 'Editó', entity: 'Registro clínico', entityId: id, summary: tag('Editó un registro clínico') };
+    }
+    case 'prescriptions': {
+      if (a === 'templates') {
+        const name = r.name ? ` "${r.name}"` : '';
+        if (method === 'POST') return { action: 'Creó', entity: 'Receta', entityId: id, summary: `Creó la plantilla de receta${name}` };
+        return { action: 'Eliminó', entity: 'Receta', entityId: id, summary: name ? `Eliminó la plantilla de receta${name}` : tag('Eliminó una plantilla de receta') };
+      }
+      const who = r.user_name ? ` para ${r.user_name}` : '';
+      const meds = Array.isArray(r.items) && r.items.length
+        ? `: ${r.items.map((i: any) => i?.medication).filter(Boolean).join(', ')}`
+        : '';
+      if (method === 'POST') return { action: 'Creó', entity: 'Receta', entityId: id, summary: `Emitió una receta${who}${meds}` };
+      return { action: 'Eliminó', entity: 'Receta', entityId: id, summary: tag(`Eliminó la receta${who}`) };
     }
     default: {
       const verb = method === 'POST' ? 'Creó' : method === 'DELETE' ? 'Eliminó' : 'Actualizó';

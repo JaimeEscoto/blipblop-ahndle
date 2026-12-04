@@ -3,6 +3,7 @@ import multer from 'multer';
 import pool from '../database';
 import { requireAuth, requireClinicMember } from '../auth';
 import { requireClinic } from '../tenant';
+import { clinicToday } from '../lib/time';
 import { hasStorage, putObject, getSignedDownloadUrl, deleteObject, buildStorageKey } from '../storage';
 import { round2, computeTotals, statusFor } from '../lib/finance';
 
@@ -139,7 +140,7 @@ router.post('/', async (req: Request, res: Response) => {
     appointmentRef = appointment_id;
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicToday(req.clinic!.timezone);
   const useDate = date || today;
   const useTaxRate = tax_rate !== undefined && tax_rate !== null
     ? Number(tax_rate)
@@ -313,7 +314,7 @@ router.post('/:id/payments', async (req: Request, res: Response) => {
   if (!inv.rows[0]) return res.status(404).json({ error: 'Factura no encontrada' });
   if (inv.rows[0].status === 'cancelled') return res.status(400).json({ error: 'La factura está cancelada' });
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clinicToday(req.clinic!.timezone);
   const { rows } = await pool.query(
     `INSERT INTO payments (clinic_id, invoice_id, amount, method, reference, date, notes,
        received_by_email, received_by_name)
