@@ -1,284 +1,510 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Calendar, Users, Stethoscope, FileText, Package, Bell, Wallet,
-  Smartphone, ShieldCheck, QrCode, MessageCircle, Image as ImageIcon,
-  Activity, ArrowRight, CheckCircle2, Sparkles, Cloud,
-  FileSignature, ClipboardList, Tag, HeartPulse, BarChart3, Search, Moon, WifiOff,
+  Calendar, Users, Stethoscope, FileText, Wallet, ShieldCheck, MessageCircle,
+  Activity, ArrowRight, CheckCircle2, ClipboardList, BarChart3, Search,
+  Pill, AlertTriangle, Copy, Building2, Smartphone, Lock, Database, KeyRound, PlayCircle,
+  Mail, Link2, Receipt,
 } from 'lucide-react';
 import { trackVisit } from '../utils/track';
+import { DEMO_URL, SUPPORT_EMAIL, salesWhatsappUrl, TESTIMONIALS } from '../config/marketing';
+
+const WHATSAPP_URL = salesWhatsappUrl();
 
 export default function Landing() {
-  useEffect(() => { trackVisit('/'); }, []);
+  useEffect(() => {
+    trackVisit('/');
+    document.title = 'odontiacloud · Software para clínicas dentales';
+  }, []);
+
+  // La barra fija de móvil aparece cuando los botones del hero salen de
+  // pantalla y se esconde de nuevo al llegar al CTA final (que ya los repite).
+  const heroCtaRef = useRef<HTMLDivElement>(null);
+  const finalCtaRef = useRef<HTMLElement>(null);
+  const [showStickyCta, setShowStickyCta] = useState(false);
+  useEffect(() => {
+    const targets = [heroCtaRef.current, finalCtaRef.current].filter((el): el is HTMLElement => !!el);
+    if (!targets.length || typeof IntersectionObserver === 'undefined') return;
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target);
+      }
+      setShowStickyCta(visible.size === 0);
+    });
+    targets.forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#eaf6fb] via-blue-50 to-[#e6fbfd] text-gray-800">
-      {/* Marca de agua sutil */}
-      <img src="/icono.png" alt="" aria-hidden="true"
-        className="pointer-events-none select-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(80vw,640px)] max-w-none opacity-[0.04]" />
-
       {/* ── Header ───────────────────────────────────────────── */}
       <header className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-2">
         <Link to="/" className="flex items-center gap-2 shrink-0">
-          <img src="/icono.png" alt="odontiacloud" className="h-8 w-8 sm:h-9 sm:w-9 object-contain" />
-          <span className="font-bold text-gray-900 hidden min-[420px]:inline">odontiacloud</span>
+          <img src="/icono.png" alt="" className="h-8 w-8 sm:h-9 sm:w-9 object-contain" />
+          <span className="font-bold text-gray-900 text-[15px] sm:text-base">odontiacloud</span>
         </Link>
         <nav className="hidden md:flex items-center gap-6 text-sm text-gray-600">
-          <a href="#modulos" className="hover:text-blue-700">Módulos</a>
-          <a href="#como-funciona" className="hover:text-blue-700">Cómo funciona</a>
+          <a href="#modulos" className="hover:text-blue-700">Funciones</a>
+          <a href="#seguridad" className="hover:text-blue-700">Seguridad</a>
+          <a href="#precio" className="hover:text-blue-700">Precio</a>
           <a href="#faq" className="hover:text-blue-700">Preguntas</a>
         </nav>
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <Link to="/login"
-            className="text-xs sm:text-sm font-medium text-gray-700 hover:text-blue-700 whitespace-nowrap">
-            <span className="sm:hidden">Entrar</span>
-            <span className="hidden sm:inline">Iniciar sesión</span>
+        <div className="flex items-center gap-3 shrink-0">
+          <Link to="/login" className="text-sm font-medium text-gray-700 hover:text-blue-700 whitespace-nowrap">
+            Entrar
           </Link>
           <Link to="/crear-clinica"
-            className="text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-2.5 sm:px-3.5 py-1.5 rounded-lg shadow-sm whitespace-nowrap">
-            <span className="sm:hidden">Crear clínica</span>
-            <span className="hidden sm:inline">Crear mi clínica</span>
+            className="hidden sm:inline-flex text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 rounded-lg shadow-sm whitespace-nowrap">
+            Crear mi clínica
           </Link>
         </div>
       </header>
 
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="relative z-10 max-w-6xl mx-auto px-6 pt-10 pb-16 grid lg:grid-cols-2 gap-12 items-center">
+      <section className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 pt-6 sm:pt-10 pb-14 grid lg:grid-cols-2 gap-10 lg:gap-12 items-center">
         <div>
           <div className="inline-flex items-center gap-1.5 bg-blue-100 text-blue-700 text-xs font-medium px-3 py-1 rounded-full">
-            <Sparkles className="w-3.5 h-3.5" /> Hecho para clínicas dentales
+            <Stethoscope className="w-3.5 h-3.5" /> Software para clínicas dentales · Hecho en Honduras
           </div>
-          <h1 className="mt-4 text-4xl sm:text-5xl font-bold text-gray-900 leading-[1.1]">
-            La nube de tu <span className="text-blue-600">clínica dental</span>
+          <h1 className="mt-4 text-[2.15rem] sm:text-5xl font-bold text-gray-900 leading-[1.1] tracking-tight">
+            Menos papeles, menos citas perdidas y <span className="text-blue-600">cobros al día</span>
           </h1>
-          <p className="mt-4 text-lg text-gray-600 max-w-lg">
-            Pacientes, citas, odontograma, planes de tratamiento, consentimientos con firma
-            digital, recordatorios por WhatsApp y facturación, todo en un solo lugar. Tu propio
-            espacio en <span className="font-medium text-gray-800">odontiacloud.com/tu-clinica</span>.
+          <p className="mt-4 text-base sm:text-lg text-gray-600 max-w-lg">
+            Agenda, expedientes con odontograma, recetas, consentimientos firmados y cobros de tu
+            clínica en un solo lugar. Desde la computadora o el celular, con tu logo y tu RTN.
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div ref={heroCtaRef} className="mt-7 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
             <Link to="/crear-clinica"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 shadow-md">
+              className="inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 shadow-md">
               Crear mi clínica gratis <ArrowRight className="w-4 h-4" />
             </Link>
-            <a href="#modulos"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-gray-800 font-medium hover:bg-gray-50 border border-gray-200">
-              Ver módulos
-            </a>
+            {DEMO_URL ? (
+              <a href={DEMO_URL}
+                className="inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-white text-gray-800 font-medium hover:bg-gray-50 border border-gray-200">
+                <PlayCircle className="w-4 h-4 text-blue-600" /> Probar la demo sin registrarme
+              </a>
+            ) : (
+              <a href="#modulos"
+                className="inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-white text-gray-800 font-medium hover:bg-gray-50 border border-gray-200">
+                Ver funciones
+              </a>
+            )}
           </div>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-600">
+          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-600">
+            <li className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-600" /> Gratis para empezar</li>
             <li className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-600" /> Sin tarjeta de crédito</li>
-            <li className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-600" /> En menos de 1 minuto</li>
-            <li className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-600" /> Web, instalable y Android</li>
+            <li className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-600" /> Lista en 1 minuto</li>
           </ul>
         </div>
 
-        {/* Mock de la app — ventana de "navegador" con vista de agenda */}
         <AppMockup />
       </section>
 
-      {/* ── Strip de confianza ───────────────────────────────── */}
-      <section className="relative z-10 border-y border-blue-100/60 bg-white/40 backdrop-blur">
-        <div className="max-w-6xl mx-auto px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-          <Stat n="Multi-clínica" sub="cada una en su subdominio" />
-          <Stat n="Multi-usuario" sub="invitaciones por correo" />
-          <Stat n="Multi-dispositivo" sub="web, móvil y Android" />
-          <Stat n="Multi-idioma" sub="español e inglés" />
+      {/* ── Strip de hechos ──────────────────────────────────── */}
+      <section className="relative z-10 border-y border-blue-100/60 bg-white/50 backdrop-blur">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-5 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Fact icon={Link2} title="Tu propio enlace" sub="odontiacloud.com/tu-clinica" />
+          <Fact icon={Users} title="Todo tu equipo" sub="cada quien con su cuenta" />
+          <Fact icon={Smartphone} title="Computadora y celular" sub="se instala como app" />
+          <Fact icon={Receipt} title="Tu moneda y tu RTN" sub="Lempiras, USD y más" />
         </div>
       </section>
 
-      {/* ── Módulos ──────────────────────────────────────────── */}
-      <section id="modulos" className="relative z-10 max-w-6xl mx-auto px-6 py-20">
-        <SectionTitle eyebrow="Módulos" title="Todo lo que tu clínica necesita" subtitle="Una sola plataforma integrada — sin saltar entre herramientas." />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
-          <FeatureCard icon={Calendar} title="Agenda con QR público"
-            text="Comparte un código QR y los pacientes ven sus citas sin instalar nada." />
-          <FeatureCard icon={Users} title="Pacientes"
-            text="Ficha completa: contacto, documento, dirección, ocupación y más." />
-          <FeatureCard icon={FileText} title="Expedientes con odontograma"
-            text="Historia clínica detallada y odontograma interactivo por pieza dental." />
-          <FeatureCard icon={HeartPulse} title="Historia clínica e info médica"
-            text="Alergias, antecedentes y registros clínicos fechados de cada paciente." />
-          <FeatureCard icon={ClipboardList} title="Planes de tratamiento"
-            text="Divide un tratamiento en sesiones, agéndalas automáticamente y sigue el avance." />
-          <FeatureCard icon={FileSignature} title="Consentimientos con firma"
-            text="Firma presencial o remota por enlace; el paciente firma desde su celular." />
-          <FeatureCard icon={Stethoscope} title="Médicos y especialidades"
-            text="Asigna doctores a cada cita y gestiona sus horarios y datos." />
-          <FeatureCard icon={Tag} title="Procedimientos y precios"
-            text="Catálogo con código y precio que alimenta facturas y planes de tratamiento." />
-          <FeatureCard icon={Package} title="Inventario"
-            text="Stock de materiales, alertas de bajo nivel y reabastecimiento." />
-          <FeatureCard icon={Bell} title="Recordatorios"
-            text="Avisos automáticos a pacientes vía WhatsApp para reducir ausencias." />
-          <FeatureCard icon={Wallet} title="Finanzas y facturación"
-            text="Cobros, pagos parciales, facturas en PDF con tu moneda e impuesto local." />
-          <FeatureCard icon={BarChart3} title="Reportes de ingresos"
-            text="Ingresos por día, método de pago, médico, top procedimientos y cuentas por cobrar." />
-          <FeatureCard icon={ImageIcon} title="Adjuntos clínicos"
-            text="Radiografías, fotos y documentos guardados de forma segura." />
-          <FeatureCard icon={Search} title="Buscador global"
-            text="Encuentra pacientes, citas y facturas desde cualquier pantalla al instante." />
-          <FeatureCard icon={ShieldCheck} title="Roles y permisos"
-            text="Administradores y asistentes: cada quien accede solo a lo que le corresponde." />
-          <FeatureCard icon={Activity} title="Bitácora de actividad"
-            text="Sabes quién hizo qué y cuándo — auditoría completa por usuario." />
+      {/* ── Del día a día ────────────────────────────────────── */}
+      <section className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 pt-16 sm:pt-20">
+        <SectionTitle eyebrow="Pensado para el consultorio" title="Lo que usas en cada consulta"
+          subtitle="Detalles que ahorran tiempo y evitan errores, no solo pantallas para llenar." />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+          <DailyCard icon={Pill} color="indigo" title="Recetas en un clic"
+            text="Receta en PDF con tu membrete, plantillas frecuentes y aviso si el medicamento choca con las alergias del paciente." />
+          <DailyCard icon={AlertTriangle} color="red" title="Alerta médica en la agenda"
+            text="Antes de atender ves si el paciente es alérgico a la penicilina o tiene diabetes o hipertensión." />
+          <DailyCard icon={Building2} color="blue" title="Tu logo en cada documento"
+            text="Facturas y recetas salen con tu logo, dirección, teléfono y RTN." />
+          <DailyCard icon={Copy} color="teal" title="Pacientes que vuelven"
+            text="Duplica una cita con el mismo paciente, doctor y procedimientos; solo eliges la nueva fecha." />
+        </div>
+      </section>
+
+      {/* ── Funciones agrupadas ──────────────────────────────── */}
+      <section id="modulos" className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 py-16 sm:py-20 scroll-mt-4">
+        <SectionTitle eyebrow="Funciones" title="Todo tu consultorio en cuatro áreas"
+          subtitle="Una sola plataforma: no necesitas una agenda en un lado, expedientes en otro y cobros en Excel." />
+        <div className="grid md:grid-cols-2 gap-4 sm:gap-5 mt-10">
+          <AreaCard icon={FileText} title="Atender" text="El expediente completo de cada paciente."
+            items={[
+              'Odontograma por pieza y por cara (caries, obturaciones, coronas, extracciones)',
+              'Historia clínica, alergias y antecedentes médicos',
+              'Recetas en PDF con aviso de alergias',
+              'Consentimientos firmados en pantalla o desde el celular del paciente',
+              'Radiografías, fotos y documentos adjuntos',
+            ]} />
+          <AreaCard icon={Calendar} title="Agendar" text="Una agenda clara que todo el equipo ve igual."
+            items={[
+              'Vista de lista y calendario mensual',
+              'Enlace y código QR de cada cita para el paciente',
+              'Recordatorio por WhatsApp con el mensaje ya escrito',
+              'Planes de tratamiento por sesiones con citas generadas automáticamente',
+              'Duplicar citas para pacientes recurrentes',
+            ]} />
+          <AreaCard icon={Wallet} title="Cobrar" text="Sabes cuánto entra y quién te debe."
+            items={[
+              'Facturas internas en PDF con tu numeración, logo y RTN',
+              'Pagos parciales y saldo por paciente',
+              'Catálogo de procedimientos con precios',
+              'Reportes por día, método de pago, doctor y procedimiento',
+            ]} />
+          <AreaCard icon={ClipboardList} title="Administrar" text="Control sin complicaciones."
+            items={[
+              'Invita a doctores y asistentes por correo',
+              'Solo el administrador gestiona usuarios y la configuración',
+              'Bitácora: quién vio o cambió cada expediente y cuándo',
+              'Inventario con alerta de existencias bajas',
+              'Buscador de pacientes, citas y facturas desde cualquier pantalla',
+            ]} />
         </div>
       </section>
 
       {/* ── Cómo funciona ────────────────────────────────────── */}
       <section id="como-funciona" className="relative z-10 bg-white/60 backdrop-blur border-y border-blue-100/60">
-        <div className="max-w-6xl mx-auto px-6 py-20">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-16 sm:py-20">
           <SectionTitle eyebrow="Empezar" title="En 3 pasos estás trabajando" />
-          <div className="grid md:grid-cols-3 gap-6 mt-10">
-            <Step n={1} title="Crea tu clínica" text="Inicia sesión con Google, elige tu subdominio y nombre. Listo en menos de un minuto." />
-            <Step n={2} title="Invita a tu equipo" text="Envía invitaciones por correo. Doctores y asistentes acceden solo a lo que tú permitas." />
-            <Step n={3} title="Empieza a trabajar" text="Carga pacientes, agenda citas y arranca con tu odontograma. Tus datos viven aislados." />
+          <div className="grid md:grid-cols-3 gap-4 sm:gap-6 mt-10">
+            <Step n={1} title="Crea tu clínica" text="Entra con tu cuenta de Google, elige el nombre y el enlace de tu clínica. Toma menos de un minuto." />
+            <Step n={2} title="Invita a tu equipo" text="Envía invitaciones por correo. Cada persona entra con su propia cuenta y todo queda en la bitácora." />
+            <Step n={3} title="Empieza a trabajar" text="Carga tus pacientes (también desde un archivo CSV), agenda citas y llena el odontograma." />
           </div>
         </div>
       </section>
 
-      {/* ── Showcase: módulos destacados ─────────────────────── */}
-      <section className="relative z-10 max-w-6xl mx-auto px-6 py-20 space-y-20">
+      {/* ── Showcase ─────────────────────────────────────────── */}
+      <section className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 py-16 sm:py-20 space-y-16 sm:space-y-20">
         <Showcase reverse={false}
-          eyebrow="Agenda" title="Citas claras y compartibles"
-          text="Visualiza el día completo, agenda en segundos y comparte un enlace público con QR para que el paciente lo abra desde su celular sin necesidad de instalar nada."
-          bullets={['Vista por día con horarios', 'Estados de la cita (programada, completada, cancelada)', 'QR público para cada cita', 'Recordatorios WhatsApp']}
-          visual={<MockAgenda />}
-        />
-        <Showcase reverse={true}
-          eyebrow="Odontograma" title="Historia clínica visual"
-          text="Cada paciente tiene su odontograma interactivo. Anota tratamientos pieza por pieza y mantén un expediente completo con adjuntos como radiografías y fotos."
-          bullets={['Odontograma interactivo', 'Notas por tratamiento', 'Adjuntos (radiografías, fotos)', 'Historial cronológico']}
+          eyebrow="Expediente" title="El odontograma como lo dibujas en papel"
+          text="Marca caries y obturaciones en cada cara del diente, y coronas, implantes o extracciones en la pieza completa. Junto al historial, las radiografías y las alergias del paciente."
+          bullets={['Odontograma por pieza y por cara', 'Historial de cada visita con su doctor', 'Radiografías y fotos en el expediente']}
           visual={<MockOdontogram />}
         />
-        <Showcase reverse={false}
-          eyebrow="Finanzas" title="Cobros y reportes en tu moneda"
-          text="Genera facturas con tu numeración, registra pagos parciales, controla saldos y ve cómo va tu clínica con reportes claros. Configurable en Lempiras, USD o tu moneda local."
-          bullets={['Facturación con numeración propia', 'Pagos parciales', 'Impuesto configurable', 'Reportes de ingresos por día, método y médico']}
-          visual={<MockFinance />}
-        />
         <Showcase reverse={true}
-          eyebrow="Consentimientos" title="Firma digital, presencial o remota"
-          text="Crea plantillas de consentimiento y hazlas firmar en el momento sobre el dispositivo, o envía un enlace con QR para que el paciente firme desde su celular. Todo queda guardado y descargable en PDF."
-          bullets={['Plantillas de consentimiento reutilizables', 'Firma presencial en pantalla', 'Enlace público con QR para firma remota', 'Consentimiento firmado en PDF']}
-          visual={<MockConsent />}
+          eyebrow="Recetas" title="Recetas claras, sin letra ilegible"
+          text="Elige el medicamento, la dosis y la duración; la receta sale en PDF con tu membrete y tu firma. Si el paciente es alérgico, el sistema te avisa antes de emitirla."
+          bullets={['Plantillas como "Post-extracción"', 'Aviso de alergias por familia de medicamentos', 'Repite una receta anterior en un clic']}
+          visual={<MockPrescription />}
         />
         <Showcase reverse={false}
-          eyebrow="Planes de tratamiento" title="Trata en varias sesiones, sin perder el hilo"
-          text="Define un tratamiento de varias sesiones y odontiacloud reparte el monto por sesión y agenda las citas espaciadas por semanas. Reprograma en cascada y sigue el avance sesión por sesión."
-          bullets={['Monto total repartido por sesión', 'Citas generadas automáticamente', 'Reprogramación en cascada', 'Progreso X de N por plan']}
-          visual={<MockTreatment />}
+          eyebrow="Cobros" title="Cobros y saldos sin Excel"
+          text="Factura los procedimientos de la cita, registra abonos y ve al instante quién tiene saldo pendiente. Los reportes te muestran cuánto entró por día, doctor y método de pago."
+          bullets={['Pagos parciales y saldos', 'Impuesto y moneda configurables', 'Reportes de ingresos y cuentas por cobrar']}
+          visual={<MockFinance />}
         />
       </section>
 
-      {/* ── Móvil / Multi-tenant ─────────────────────────────── */}
-      <section className="relative z-10 bg-gradient-to-r from-blue-600 to-cyan-500 text-white">
-        <div className="max-w-6xl mx-auto px-6 py-16 grid md:grid-cols-2 gap-10 items-center">
+      {/* ── CTA intermedio ───────────────────────────────────── */}
+      <section className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 pb-16 sm:pb-20">
+        <div className="rounded-3xl bg-white border border-blue-100 shadow-sm p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-1.5 bg-white/15 text-white text-xs font-medium px-3 py-1 rounded-full">
-              <Smartphone className="w-3.5 h-3.5" /> Web · Instalable · Android
-            </div>
-            <h3 className="mt-4 text-3xl font-bold leading-tight">
-              Tu clínica también en el bolsillo
-            </h3>
-            <p className="mt-3 text-white/90 max-w-md">
-              Úsala desde cualquier navegador, instálala como app en el celular o la
-              computadora (PWA) o descarga la app Android. Funciona incluso con conexión
-              intermitente y se adapta con modo claro y oscuro.
+            <h3 className="text-xl sm:text-2xl font-bold text-gray-900">¿Lo quieres ver funcionando?</h3>
+            <p className="mt-1 text-gray-600 text-sm sm:text-base">
+              {DEMO_URL
+                ? 'Entra a la clínica de demostración con datos de ejemplo. No necesitas registrarte.'
+                : 'Crea tu clínica gratis y explórala con tus propios datos. Sin tarjeta.'}
             </p>
           </div>
-          <div className="grid sm:grid-cols-2 gap-4 text-sm">
-            <Highlight icon={ShieldCheck} title="Datos aislados"
-              text="Cada clínica vive en su propio espacio. Otra clínica nunca ve tus pacientes." />
-            <Highlight icon={WifiOff} title="Instalable y offline"
-              text="Instálala como app (PWA); sigue respondiendo con conexión intermitente." />
-            <Highlight icon={QrCode} title="QR público de citas"
-              text="Comparte una cita por WhatsApp con un enlace que el paciente abre al instante." />
-            <Highlight icon={MessageCircle} title="WhatsApp integrado"
-              text="Confirma citas y envía recordatorios sin salir de la plataforma." />
-            <Highlight icon={Moon} title="Modo claro y oscuro"
-              text="La interfaz se adapta a tu preferencia para trabajar cómodo a cualquier hora." />
-            <Highlight icon={Cloud} title="Tu propio subdominio"
-              text="odontiacloud.com/tu-clinica — fácil de recordar y compartir." />
+          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+            {DEMO_URL && (
+              <a href={DEMO_URL} className="inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-white text-gray-800 font-medium border border-gray-200 hover:bg-gray-50">
+                <PlayCircle className="w-4 h-4 text-blue-600" /> Ver la demo
+              </a>
+            )}
+            <Link to="/crear-clinica" className="inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 shadow-md">
+              Crear mi clínica gratis <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Seguridad y privacidad ───────────────────────────── */}
+      <section id="seguridad" className="relative z-10 bg-[#0f2f4f] text-white scroll-mt-4">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-16 sm:py-20 grid lg:grid-cols-5 gap-10 items-start">
+          <div className="lg:col-span-2">
+            <div className="inline-flex items-center gap-1.5 bg-white/10 text-cyan-200 text-xs font-medium px-3 py-1 rounded-full">
+              <ShieldCheck className="w-3.5 h-3.5" /> Seguridad y privacidad
+            </div>
+            <h2 className="mt-4 text-3xl font-bold leading-tight">Los datos de tus pacientes, bajo tu control</h2>
+            <p className="mt-3 text-white/75">
+              Un expediente clínico es información sensible. Así la protegemos, y así queda escrito
+              en nuestros <Link to="/terminos" className="underline decoration-cyan-300/60 hover:text-cyan-200">Términos de Servicio</Link>.
+            </p>
+          </div>
+          <div className="lg:col-span-3 grid sm:grid-cols-2 gap-4">
+            <SecurityItem icon={Lock} title="Cada clínica, aislada"
+              text="Otra clínica nunca ve tus pacientes. Nuestro equipo solo accede a datos clínicos en los casos que fijan los Términos: soporte, seguridad u orden judicial." />
+            <SecurityItem icon={Activity} title="Bitácora de accesos"
+              text="Queda registrado quién consultó o modificó cada expediente, y cuándo." />
+            <SecurityItem icon={KeyRound} title="Acceso por invitación"
+              text="Solo entra quien el administrador invita, con su cuenta de Google o su propia contraseña." />
+            <SecurityItem icon={Database} title="Respaldos y exportación"
+              text="Respaldamos la base de datos periódicamente y puedes pedir la exportación de tus datos cuando quieras." />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Testimonios (solo si hay reales) ─────────────────── */}
+      {TESTIMONIALS.length > 0 && (
+        <section className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 pt-16 sm:pt-20">
+          <SectionTitle eyebrow="Clínicas que ya lo usan" title="Lo que dicen los dentistas" />
+          <div className="grid md:grid-cols-3 gap-4 mt-10">
+            {TESTIMONIALS.map(t => (
+              <figure key={t.name} className="bg-white rounded-2xl p-6 border border-blue-100/60 shadow-sm">
+                <blockquote className="text-gray-700">“{t.quote}”</blockquote>
+                <figcaption className="mt-4 flex items-center gap-3">
+                  {t.photo && <img src={t.photo} alt="" className="w-10 h-10 rounded-full object-cover" />}
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900">{t.name}</div>
+                    <div className="text-xs text-gray-500">{t.clinic}</div>
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── Precio ───────────────────────────────────────────── */}
+      <section id="precio" className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 py-16 sm:py-20 scroll-mt-4">
+        <SectionTitle eyebrow="Precio" title="Empieza gratis, con todas las funciones" />
+        <div className="mt-10 max-w-3xl mx-auto grid md:grid-cols-5 gap-4">
+          <div className="md:col-span-3 bg-white rounded-3xl border-2 border-blue-600 shadow-lg p-6 sm:p-8">
+            <div className="text-sm font-semibold text-blue-600">Plan Inicial</div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-4xl font-bold text-gray-900">Gratis</span>
+              <span className="text-sm text-gray-500">sin tarjeta de crédito</span>
+            </div>
+            <ul className="mt-5 space-y-2.5 text-sm text-gray-700">
+              {[
+                'Todas las funciones: agenda, expedientes, recetas, consentimientos y cobros',
+                'Invita a tu equipo',
+                '1 GB para radiografías, fotos y documentos',
+                'Computadora, celular y app instalable',
+              ].map(b => (
+                <li key={b} className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 shrink-0" /> {b}
+                </li>
+              ))}
+            </ul>
+            <Link to="/crear-clinica"
+              className="mt-6 w-full inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700">
+              Crear mi clínica gratis <ArrowRight className="w-4 h-4" />
+            </Link>
+            <p className="mt-3 text-xs text-gray-500">
+              Si en el futuro agregamos planes de pago, te avisaremos con anticipación.
+            </p>
+          </div>
+          <div className="md:col-span-2 bg-white/70 rounded-3xl border border-blue-100 p-6 sm:p-8 flex flex-col">
+            <div className="text-sm font-semibold text-gray-900">¿Varias sedes o necesitas más espacio?</div>
+            <p className="mt-2 text-sm text-gray-600 flex-1">
+              Cuéntanos cómo trabaja tu clínica y te ayudamos a configurarla y a cargar tus pacientes.
+            </p>
+            <ContactButtons className="mt-5" />
           </div>
         </div>
       </section>
 
       {/* ── FAQ ──────────────────────────────────────────────── */}
-      <section id="faq" className="relative z-10 max-w-4xl mx-auto px-6 py-20">
+      <section id="faq" className="relative z-10 max-w-4xl mx-auto px-5 sm:px-6 pb-16 sm:pb-20 scroll-mt-4">
         <SectionTitle eyebrow="Preguntas frecuentes" title="Antes de empezar" />
         <div className="mt-8 space-y-3">
-          <Faq q="¿Cuánto cuesta?" a="Puedes empezar gratis. Los planes de pago aparecen cuando necesitas más capacidad o funciones avanzadas." />
-          <Faq q="¿Mis datos son privados?" a="Sí. Cada clínica vive en su propio espacio aislado. Ningún otro usuario o clínica puede ver tu información." />
-          <Faq q="¿Cómo invito a mi equipo?" a="Desde la sección de invitaciones envías un correo. Cada miembro entra con su cuenta de Google o con contraseña propia." />
-          <Faq q="¿Funciona en celular?" a="Sí. La web funciona perfectamente en cualquier navegador móvil, puedes instalarla como app (PWA) desde el navegador y además tenemos app Android nativa." />
-          <Faq q="¿Funciona sin internet?" a="Se instala como app y sigue respondiendo con conexión intermitente; al recuperar la señal se sincroniza. Para cargar y guardar cambios necesitas conexión." />
-          <Faq q="¿Puedo probar antes de registrarme?" a="Sí. Tenemos un modo demostración con datos de ejemplo donde puedes explorar la plataforma sin crear una cuenta; puedes resetear los datos cuando quieras." />
-          <Faq q="¿Una sola cuenta para varias clínicas?" a="Sí. Con el mismo correo puedes pertenecer a varias clínicas y cambiar entre ellas desde el inicio de sesión, cada una con sus datos aislados." />
-          <Faq q="¿Puedo firmar consentimientos digitalmente?" a="Sí. Creas plantillas de consentimiento y el paciente firma en pantalla o desde su celular con un enlace/QR. El documento firmado queda guardado y se descarga en PDF." />
-          <Faq q="¿Puedo exportar mis datos?" a="Sí. Tus datos son tuyos. Mientras tu cuenta esté activa puedes solicitar una exportación cuando quieras." />
+          <Faq q="¿Cuánto cuesta?">
+            Puedes empezar gratis y con todas las funciones, sin tarjeta de crédito. Si en el futuro hay
+            planes de pago, te avisaremos con anticipación.
+          </Faq>
+          <Faq q="¿Emite facturas fiscales con CAI del SAR?">
+            Todavía no. Genera facturas internas con tu numeración, logo y RTN para controlar cobros y
+            saldos. La factura fiscal la sigues emitiendo con tu talonario o sistema autorizado.
+          </Faq>
+          <Faq q="¿Envía recordatorios automáticos?">
+            Te deja el recordatorio listo en WhatsApp con un clic: fecha, hora y doctor ya escritos. El
+            envío lo hace tu personal desde su WhatsApp, así el paciente recibe el mensaje de la clínica.
+          </Faq>
+          <Faq q="¿Mis datos son privados?">
+            Sí. Cada clínica vive en su propio espacio aislado y queda registro de quién consulta cada
+            expediente. Los detalles están en nuestros{' '}
+            <Link to="/terminos" className="text-blue-600 hover:underline">Términos de Servicio</Link>.
+          </Faq>
+          <Faq q="¿Necesito internet?">
+            Sí. odontiacloud funciona en línea para que todo tu equipo vea siempre la misma información.
+            Puedes instalarla como app en el celular o la computadora para abrirla más rápido.
+          </Faq>
+          <Faq q="¿Funciona en celular?">
+            Sí. Funciona en cualquier navegador del celular, se puede instalar como app desde el navegador
+            y también hay app para Android.
+          </Faq>
+          <Faq q="¿Puedo probar antes de registrarme?">
+            {DEMO_URL ? (
+              <>Sí. Entra a la <a href={DEMO_URL} className="text-blue-600 hover:underline">clínica de demostración</a>,
+                con datos de ejemplo, sin crear una cuenta.</>
+            ) : (
+              <>Sí. Escríbenos y te damos acceso a la clínica de demostración con datos de ejemplo. También
+                puedes crear tu clínica gratis y explorarla.</>
+            )}
+          </Faq>
+          <Faq q="¿Cómo paso mis pacientes actuales?">
+            Puedes importarlos desde un archivo CSV (por ejemplo, exportado de Excel) o crearlos uno a uno.
+            Si lo prefieres, te ayudamos con la carga inicial.
+          </Faq>
+          <Faq q="¿Cómo invito a mi equipo?">
+            Desde la sección de administración envías una invitación por correo. Cada persona entra con su
+            cuenta de Google o con su propia contraseña.
+          </Faq>
+          <Faq q="¿Una sola cuenta para varias clínicas?">
+            Sí. Con el mismo correo puedes pertenecer a varias clínicas y elegir a cuál entrar al iniciar
+            sesión; cada una mantiene sus datos separados.
+          </Faq>
         </div>
       </section>
 
       {/* ── CTA Final ────────────────────────────────────────── */}
-      <section className="relative z-10 max-w-4xl mx-auto px-6 pb-20">
-        <div className="rounded-3xl bg-white shadow-xl border border-blue-100 p-10 text-center">
-          <h3 className="text-2xl sm:text-3xl font-bold text-gray-900">Tu clínica organizada hoy mismo</h3>
-          <p className="mt-2 text-gray-600">Crea tu espacio en menos de un minuto. Sin instalación, sin tarjeta.</p>
-          <Link to="/crear-clinica"
-            className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 shadow-md">
-            Crear mi clínica gratis <ArrowRight className="w-4 h-4" />
-          </Link>
+      <section ref={finalCtaRef} className="relative z-10 max-w-4xl mx-auto px-5 sm:px-6 pb-16 sm:pb-20">
+        <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-cyan-500 shadow-xl p-8 sm:p-10 text-center text-white">
+          <h3 className="text-2xl sm:text-3xl font-bold">Tu clínica organizada desde hoy</h3>
+          <p className="mt-2 text-white/90">Crea tu espacio en menos de un minuto. Sin instalación, sin tarjeta.</p>
+          <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
+            <Link to="/crear-clinica"
+              className="inline-flex justify-center items-center gap-2 px-6 py-3 rounded-xl bg-white text-blue-700 font-semibold hover:bg-blue-50 shadow-md">
+              Crear mi clínica gratis <ArrowRight className="w-4 h-4" />
+            </Link>
+            {WHATSAPP_URL && (
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"
+                className="inline-flex justify-center items-center gap-2 px-6 py-3 rounded-xl bg-white/15 text-white font-medium border border-white/30 hover:bg-white/25">
+                <MessageCircle className="w-4 h-4" /> Hablar por WhatsApp
+              </a>
+            )}
+          </div>
         </div>
       </section>
 
       {/* ── Footer ───────────────────────────────────────────── */}
-      <footer className="relative z-10 border-t border-blue-100/60 bg-white/50 backdrop-blur">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+      <footer className="relative z-10 border-t border-blue-100/60 bg-white/60 backdrop-blur">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
           <div className="flex items-center gap-2">
             <img src="/icono.png" alt="" className="h-6 w-6 object-contain" />
-            <span>© {new Date().getFullYear()} odontiacloud</span>
+            <span>© {new Date().getFullYear()} odontiacloud · Hecho en Honduras</span>
           </div>
-          <div className="flex items-center gap-4">
-            <a href="mailto:soporte@odontiacloud.com" className="hover:text-blue-700">Contacto</a>
-            <span className="text-gray-300">·</span>
-            <span>Hecho en Honduras</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <Link to="/terminos" className="hover:text-blue-700">Términos y privacidad</Link>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-blue-700">{SUPPORT_EMAIL}</a>
+            {WHATSAPP_URL && (
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hover:text-blue-700">WhatsApp</a>
+            )}
           </div>
         </div>
       </footer>
+
+      {/* ── Barra fija de registro (móvil) ───────────────────── */}
+      <div aria-hidden={!showStickyCta}
+        className={`md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2 transition-transform duration-200 ${showStickyCta ? 'translate-y-0' : 'translate-y-full'}`}>
+        <Link to="/crear-clinica" tabIndex={showStickyCta ? 0 : -1}
+          className="flex-1 inline-flex justify-center items-center gap-1.5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium">
+          Crear gratis <ArrowRight className="w-4 h-4" />
+        </Link>
+        {DEMO_URL ? (
+          <a href={DEMO_URL} tabIndex={showStickyCta ? 0 : -1}
+            className="flex-1 inline-flex justify-center items-center gap-1.5 py-2.5 rounded-xl border border-gray-200 text-gray-800 text-sm font-medium">
+            <PlayCircle className="w-4 h-4 text-blue-600" /> Ver demo
+          </a>
+        ) : WHATSAPP_URL ? (
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" tabIndex={showStickyCta ? 0 : -1}
+            className="flex-1 inline-flex justify-center items-center gap-1.5 py-2.5 rounded-xl border border-gray-200 text-gray-800 text-sm font-medium">
+            <MessageCircle className="w-4 h-4 text-green-600" /> WhatsApp
+          </a>
+        ) : null}
+      </div>
     </div>
   );
 }
 
 /* ───────────────────────── Sub-componentes ───────────────────────── */
 
+function ContactButtons({ className = '' }: { className?: string }) {
+  return (
+    <div className={`flex flex-col gap-2 ${className}`}>
+      {WHATSAPP_URL && (
+        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"
+          className="inline-flex justify-center items-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 text-white text-sm font-medium hover:bg-green-700">
+          <MessageCircle className="w-4 h-4" /> Escríbenos por WhatsApp
+        </a>
+      )}
+      <a href={`mailto:${SUPPORT_EMAIL}`}
+        className="inline-flex justify-center items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-gray-800 text-sm font-medium border border-gray-200 hover:bg-gray-50">
+        <Mail className="w-4 h-4 text-blue-600" /> {SUPPORT_EMAIL}
+      </a>
+    </div>
+  );
+}
+
 function SectionTitle({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle?: string }) {
   return (
     <div className="text-center max-w-2xl mx-auto">
       <div className="inline-block text-xs font-semibold text-blue-600 uppercase tracking-wider">{eyebrow}</div>
-      <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-gray-900">{title}</h2>
+      <h2 className="mt-2 text-[1.75rem] sm:text-4xl font-bold text-gray-900 leading-tight">{title}</h2>
       {subtitle && <p className="mt-3 text-gray-600">{subtitle}</p>}
     </div>
   );
 }
 
-function Stat({ n, sub }: { n: string; sub: string }) {
+function Fact({ icon: Icon, title, sub }: { icon: any; title: string; sub: string }) {
   return (
-    <div>
-      <div className="text-sm font-semibold text-gray-900">{n}</div>
-      <div className="text-xs text-gray-500">{sub}</div>
+    <div className="flex items-center gap-3">
+      <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+        <Icon className="w-4 h-4" />
+      </div>
+      <div className="min-w-0">
+        <div className="text-sm font-semibold text-gray-900">{title}</div>
+        <div className="text-xs text-gray-500 leading-snug">{sub}</div>
+      </div>
     </div>
   );
 }
 
-function FeatureCard({ icon: Icon, title, text }: { icon: any; title: string; text: string }) {
+const DAILY_COLORS: Record<string, string> = {
+  indigo: 'bg-indigo-50 text-indigo-600',
+  red: 'bg-red-50 text-red-600',
+  blue: 'bg-blue-50 text-blue-600',
+  teal: 'bg-teal-50 text-teal-600',
+};
+
+function DailyCard({ icon: Icon, title, text, color }: { icon: any; title: string; text: string; color: string }) {
   return (
-    <div className="group bg-white rounded-2xl p-5 shadow-sm border border-blue-100/60 hover:shadow-md hover:border-blue-200 transition">
-      <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition">
+    <div className="bg-white rounded-2xl p-5 shadow-sm border border-blue-100/60">
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${DAILY_COLORS[color]}`}>
         <Icon className="w-5 h-5" />
       </div>
       <h3 className="mt-3 font-semibold text-gray-900">{title}</h3>
       <p className="text-sm text-gray-600 mt-1">{text}</p>
+    </div>
+  );
+}
+
+function AreaCard({ icon: Icon, title, text, items }: { icon: any; title: string; text: string; items: string[] }) {
+  return (
+    <div className="bg-white rounded-2xl p-6 shadow-sm border border-blue-100/60">
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+          <Icon className="w-5 h-5" />
+        </div>
+        <div>
+          <h3 className="text-lg font-bold text-gray-900">{title}</h3>
+          <p className="text-sm text-gray-500">{text}</p>
+        </div>
+      </div>
+      <ul className="mt-4 space-y-2">
+        {items.map(it => (
+          <li key={it} className="flex items-start gap-2 text-sm text-gray-700">
+            <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 shrink-0" /> {it}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -299,7 +525,7 @@ function Showcase({
   eyebrow: string; title: string; text: string; bullets: string[]; visual: React.ReactNode; reverse: boolean;
 }) {
   return (
-    <div className={`grid lg:grid-cols-2 gap-10 items-center ${reverse ? 'lg:[&>*:first-child]:order-2' : ''}`}>
+    <div className={`grid lg:grid-cols-2 gap-8 lg:gap-10 items-center ${reverse ? 'lg:[&>*:first-child]:order-2' : ''}`}>
       <div>
         <div className="inline-block text-xs font-semibold text-blue-600 uppercase tracking-wider">{eyebrow}</div>
         <h3 className="mt-2 text-2xl sm:text-3xl font-bold text-gray-900">{title}</h3>
@@ -318,24 +544,24 @@ function Showcase({
   );
 }
 
-function Highlight({ icon: Icon, title, text }: { icon: any; title: string; text: string }) {
+function SecurityItem({ icon: Icon, title, text }: { icon: any; title: string; text: string }) {
   return (
-    <div className="bg-white/15 backdrop-blur rounded-xl p-4 border border-white/20">
-      <Icon className="w-5 h-5 text-white" />
+    <div className="bg-white/5 rounded-2xl p-5 border border-white/10">
+      <Icon className="w-5 h-5 text-cyan-300" />
       <div className="mt-2 font-semibold">{title}</div>
-      <div className="text-xs text-white/85 mt-0.5">{text}</div>
+      <div className="text-sm text-white/70 mt-1">{text}</div>
     </div>
   );
 }
 
-function Faq({ q, a }: { q: string; a: string }) {
+function Faq({ q, children }: { q: string; children: React.ReactNode }) {
   return (
     <details className="bg-white rounded-xl border border-blue-100/60 px-5 py-4 group">
-      <summary className="cursor-pointer text-sm font-medium text-gray-900 flex items-center justify-between">
+      <summary className="cursor-pointer text-sm font-medium text-gray-900 flex items-center justify-between gap-3">
         {q}
-        <ArrowRight className="w-4 h-4 text-blue-600 transition-transform group-open:rotate-90" />
+        <ArrowRight className="w-4 h-4 text-blue-600 shrink-0 transition-transform group-open:rotate-90" />
       </summary>
-      <p className="mt-2 text-sm text-gray-600">{a}</p>
+      <p className="mt-2 text-sm text-gray-600">{children}</p>
     </details>
   );
 }
@@ -364,11 +590,11 @@ function BrowserChrome({ url, children }: { url: string; children: React.ReactNo
 
 /* Estados de cita reales (Appointments.tsx): scheduled=azul, completed=verde, cancelled=rojo */
 const APPT_ROWS = [
-  { t: '08:00', n: 'María López',  d: 'Dr. Mejía',   s: 'completed', label: 'Completada' },
-  { t: '09:30', n: 'Carlos Núñez', d: 'Dra. Rivera', s: 'scheduled', label: 'Programada' },
-  { t: '11:00', n: 'Ana Castro',   d: 'Dr. Mejía',   s: 'scheduled', label: 'Programada' },
-  { t: '14:00', n: 'Luis Pérez',   d: 'Dra. Rivera', s: 'scheduled', label: 'Programada' },
-  { t: '15:30', n: 'Sofía Reyes',  d: 'Dr. Mejía',   s: 'cancelled', label: 'Cancelada' },
+  { t: '08:00', n: 'María López',  d: 'Dr. Mejía',   s: 'completed', label: 'Completada', alert: null },
+  { t: '09:30', n: 'Carlos Núñez', d: 'Dra. Rivera', s: 'scheduled', label: 'Programada', alert: 'Alergia: penicilina' },
+  { t: '11:00', n: 'Ana Castro',   d: 'Dr. Mejía',   s: 'scheduled', label: 'Programada', alert: null },
+  { t: '14:00', n: 'Luis Pérez',   d: 'Dra. Rivera', s: 'scheduled', label: 'Programada', alert: 'Diabetes' },
+  { t: '15:30', n: 'Sofía Reyes',  d: 'Dr. Mejía',   s: 'cancelled', label: 'Cancelada',  alert: null },
 ] as const;
 
 const STATUS_PILL: Record<string, string> = {
@@ -377,23 +603,6 @@ const STATUS_PILL: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-700',
 };
 
-function ApptList() {
-  return (
-    <div className="space-y-1.5">
-      {APPT_ROWS.map(r => (
-        <div key={r.t} className="flex items-center gap-3 p-2 rounded-lg bg-white border border-gray-100">
-          <div className="text-xs font-mono font-semibold text-gray-500 w-12">{r.t}</div>
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-gray-900 truncate">{r.n}</div>
-            <div className="text-[10px] text-gray-500">{r.d}</div>
-          </div>
-          <div className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${STATUS_PILL[r.s]}`}>{r.label}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function AppMockup() {
   return (
     <div className="relative">
@@ -401,65 +610,72 @@ function AppMockup() {
       <div className="absolute -bottom-8 -left-6 w-40 h-40 bg-cyan-200 rounded-full blur-3xl opacity-60" />
       <BrowserChrome url="odontiacloud.com/dental-sur/citas">
         <div className="flex items-center justify-between mb-3">
-          <div className="relative flex-1 mr-2">
-            <div className="w-full pl-7 pr-3 py-1.5 border border-gray-200 rounded-lg bg-white text-[11px] text-gray-400">Buscar paciente…</div>
-            <div className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full border border-gray-400" />
-          </div>
-          <div className="text-[10px] px-2 py-1 bg-blue-50 text-blue-700 rounded font-medium">+ Nueva cita</div>
+          <div className="text-sm font-bold text-gray-900">Hoy · jueves</div>
+          <div className="text-[10px] px-2 py-1 bg-blue-600 text-white rounded font-medium">+ Nueva cita</div>
         </div>
-        <ApptList />
+        <div className="space-y-1.5">
+          {APPT_ROWS.map(r => (
+            <div key={r.t} className="flex items-center gap-3 p-2 rounded-lg bg-white border border-gray-100">
+              <div className="text-xs font-mono font-semibold text-gray-500 w-11">{r.t}</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium text-gray-900 truncate">{r.n}</div>
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+                  <span className="text-[10px] text-gray-500 shrink-0">{r.d}</span>
+                  {r.alert && (
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-px rounded bg-red-50 text-red-700 border border-red-100 whitespace-nowrap">
+                      <AlertTriangle className="w-2.5 h-2.5 shrink-0" /> {r.alert}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className={`text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0 ${STATUS_PILL[r.s]}`}>{r.label}</div>
+            </div>
+          ))}
+        </div>
       </BrowserChrome>
     </div>
   );
 }
 
-/* Pantalla pública de la cita (PublicAppointment.tsx) — gradiente del header de la app */
-function MockAgenda() {
-  return (
-    <BrowserChrome url="odontiacloud.com/cita/a8x2k">
-      <div className="rounded-xl overflow-hidden border border-gray-100 bg-white">
-        <div className="bg-gradient-to-r from-[#0f2f4f] via-[#1e6f9f] to-[#36c1d6] text-white px-4 py-4">
-          <p className="text-blue-100 text-[9px] uppercase tracking-wide">Invitación a tu cita</p>
-          <h4 className="text-lg font-bold mt-0.5">Hola, María</h4>
-          <span className="inline-flex items-center gap-1 mt-2 text-[10px] px-2 py-0.5 rounded-full font-medium bg-blue-100 text-blue-700">
-            Programada
-          </span>
-        </div>
-        <div className="px-4 py-3 border-b border-gray-100 space-y-1">
-          <div className="flex items-center gap-2 text-gray-800 text-xs">
-            <Calendar className="w-3.5 h-3.5 text-blue-600" />
-            <span className="font-medium">Jueves 25 de junio</span>
-          </div>
-          <div className="flex items-center gap-2 text-gray-800 text-xs">
-            <Bell className="w-3.5 h-3.5 text-blue-600" />
-            <span className="font-medium">09:30 h</span>
-          </div>
-        </div>
-        <div className="px-4 py-3">
-          <p className="text-[9px] text-gray-400 uppercase tracking-wide">Tu doctor</p>
-          <p className="text-xs text-gray-800 mt-0.5">Dr. Mejía</p>
-        </div>
-      </div>
-    </BrowserChrome>
-  );
-}
-
-/* Estados reales del odontograma (Odontogram.tsx) */
-const TOOTH_COLORS = {
-  healthy:   '#ffffff',
-  cavity:    '#ef4444',
-  filled:    '#3b82f6',
-  extracted: '#6b7280',
-  crown:     '#f59e0b',
-  implant:   '#8b5cf6',
+/* Odontograma por cara (Odontogram.tsx): cuadro de 5 zonas por pieza */
+const TOOTH_COLORS: Record<string, string> = {
+  cavity: '#ef4444', filled: '#3b82f6', extracted: '#6b7280', crown: '#f59e0b',
 };
+const REGIONS = {
+  top: '0,0 40,0 27,13 13,13',
+  bottom: '0,40 40,40 27,27 13,27',
+  left: '0,0 13,13 13,27 0,40',
+  right: '40,0 27,13 27,27 40,40',
+  center: '13,13 27,13 27,27 13,27',
+} as const;
+type Region = keyof typeof REGIONS;
 
-function Tooth({ num, state }: { num: number; state: keyof typeof TOOTH_COLORS }) {
+// Estado de ejemplo: por cara (región → estado) o pieza completa.
+const MOCK_CHART: Record<number, { whole?: string; faces?: Partial<Record<Region, string>> }> = {
+  16: { faces: { center: 'filled' } },
+  14: { faces: { left: 'cavity', center: 'cavity' } },
+  12: { whole: 'crown' },
+  21: { faces: { bottom: 'filled' } },
+  25: { faces: { center: 'filled', right: 'filled' } },
+  36: { faces: { center: 'cavity' } },
+  46: { whole: 'extracted' },
+  44: { faces: { top: 'filled' } },
+  33: { faces: { right: 'cavity' } },
+};
+const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
+const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+
+function ToothBox({ num }: { num: number }) {
+  const cell = MOCK_CHART[num] || {};
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <svg viewBox="0 0 20 24" className="w-5 h-6">
-        <path d="M4 4 C 4 1, 16 1, 16 4 L 17 14 C 17 19, 13 23, 10 23 C 7 23, 3 19, 3 14 Z"
-          fill={TOOTH_COLORS[state]} stroke="#9ca3af" strokeWidth="0.8" />
+      <svg viewBox="0 0 40 40" className="w-[18px] h-[18px] sm:w-5 sm:h-5">
+        {(Object.keys(REGIONS) as Region[]).map(r => (
+          <polygon key={r} points={REGIONS[r]}
+            fill={cell.whole ? TOOTH_COLORS[cell.whole] : (cell.faces?.[r] ? TOOTH_COLORS[cell.faces[r]!] : '#ffffff')}
+            stroke="#94a3b8" strokeWidth="1.5" />
+        ))}
+        {cell.whole === 'extracted' && <path d="M4 4 L36 36 M36 4 L4 36" stroke="#ffffff" strokeWidth="4" />}
       </svg>
       <span className="text-[7px] text-gray-400 leading-none">{num}</span>
     </div>
@@ -467,37 +683,30 @@ function Tooth({ num, state }: { num: number; state: keyof typeof TOOTH_COLORS }
 }
 
 function MockOdontogram() {
-  // Patrón realista: la mayoría sanos, algunos caries/empastes
-  const upper: (keyof typeof TOOTH_COLORS)[] = ['healthy','healthy','filled','healthy','cavity','healthy','healthy','crown','healthy','healthy','healthy','filled','healthy','healthy','healthy','healthy'];
-  const lower: (keyof typeof TOOTH_COLORS)[] = ['healthy','healthy','healthy','healthy','filled','healthy','extracted','healthy','healthy','cavity','healthy','healthy','healthy','healthy','healthy','healthy'];
   return (
     <BrowserChrome url="odontiacloud.com/dental-sur/pacientes">
-      <div className="text-[10px] uppercase tracking-wider text-blue-600 font-semibold">Expediente</div>
-      <div className="text-base font-bold text-gray-900 mt-0.5 mb-3">Luis Pérez · 34 años</div>
-
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <div className="text-[10px] uppercase tracking-wider text-blue-600 font-semibold">Expediente</div>
+          <div className="text-base font-bold text-gray-900 mt-0.5">Luis Pérez · 34 años</div>
+        </div>
+        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md bg-red-50 text-red-700 border border-red-100">
+          <AlertTriangle className="w-3 h-3" /> Diabetes
+        </span>
+      </div>
       <div className="bg-white rounded-lg border border-gray-100 p-3 space-y-3">
-        <div>
-          <p className="text-[9px] text-gray-400 mb-1">Superior</p>
-          <div className="flex gap-1 flex-wrap">
-            {upper.map((s, i) => <Tooth key={i} num={18 - i} state={s} />)}
+        {[UPPER, LOWER].map((row, i) => (
+          <div key={i}>
+            <p className="text-[9px] text-gray-400 mb-1">{i === 0 ? 'Superior' : 'Inferior'}</p>
+            <div className="grid gap-[3px]" style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))' }}>
+              {row.map(n => <ToothBox key={n} num={n} />)}
+            </div>
           </div>
-        </div>
-        <div>
-          <p className="text-[9px] text-gray-400 mb-1">Inferior</p>
-          <div className="flex gap-1 flex-wrap">
-            {lower.map((s, i) => <Tooth key={i} num={48 - i} state={s} />)}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 pt-1 border-t border-gray-100">
-          {([
-            ['Sano', 'healthy'],
-            ['Caries', 'cavity'],
-            ['Obturación', 'filled'],
-            ['Extraído', 'extracted'],
-            ['Corona', 'crown'],
-          ] as const).map(([label, k]) => (
+        ))}
+        <div className="flex flex-wrap gap-x-3 gap-y-1 pt-2 border-t border-gray-100">
+          {([['Caries', 'cavity'], ['Obturación', 'filled'], ['Corona', 'crown'], ['Extraído', 'extracted']] as const).map(([label, k]) => (
             <span key={k} className="flex items-center gap-1 text-[9px] text-gray-500">
-              <span className="w-2 h-2 rounded border border-gray-300 inline-block" style={{ background: TOOTH_COLORS[k] }} />
+              <span className="w-2 h-2 rounded-sm inline-block" style={{ background: TOOTH_COLORS[k] }} />
               {label}
             </span>
           ))}
@@ -507,30 +716,66 @@ function MockOdontogram() {
   );
 }
 
+/* Modal de nueva receta (PrescriptionsTab.tsx) con aviso de alergia */
+function MockPrescription() {
+  return (
+    <BrowserChrome url="odontiacloud.com/dental-sur/pacientes">
+      <div className="text-[10px] uppercase tracking-wider text-blue-600 font-semibold">Nueva receta</div>
+      <div className="text-base font-bold text-gray-900 mt-0.5 mb-3">Carlos Núñez</div>
+      <div className="flex items-start gap-1.5 text-[10px] text-red-800 bg-red-50 border border-red-100 rounded-lg px-2.5 py-1.5 mb-2">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
+        <span><strong>Alergias registradas:</strong> Penicilina</span>
+      </div>
+      <div className="space-y-1.5">
+        <div className="rounded-lg border border-red-300 bg-red-50/60 p-2">
+          <div className="text-xs font-semibold text-gray-900">1. Amoxicilina 500 mg cápsulas</div>
+          <div className="text-[10px] text-gray-600">1 cápsula · cada 8 horas · por 7 días</div>
+          <div className="text-[10px] text-red-700 mt-1 flex items-center gap-1">
+            <AlertTriangle className="w-3 h-3" /> El paciente tiene registrada alergia a penicilinas
+          </div>
+        </div>
+        <div className="rounded-lg border border-gray-200 bg-white p-2">
+          <div className="text-xs font-semibold text-gray-900">2. Clindamicina 300 mg cápsulas</div>
+          <div className="text-[10px] text-gray-600">1 cápsula · cada 6 horas · por 7 días</div>
+        </div>
+        <div className="rounded-lg border border-gray-200 bg-white p-2">
+          <div className="text-xs font-semibold text-gray-900">3. Ibuprofeno 400 mg tabletas</div>
+          <div className="text-[10px] text-gray-600">1 tableta · cada 8 horas · por 3 días</div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between mt-3">
+        <span className="text-[10px] text-gray-500 flex items-center gap-1"><Pill className="w-3 h-3" /> Plantilla: Post-extracción</span>
+        <span className="text-[10px] px-3 py-1.5 bg-blue-600 text-white rounded-lg font-medium">Emitir e imprimir</span>
+      </div>
+    </BrowserChrome>
+  );
+}
+
 /* Lista de facturas real (Finance.tsx): #número, estado, paciente, doctor, fecha, total */
 const INVOICE_STATUS = {
-  issued:    { label: 'Emitida',  cls: 'bg-blue-100 text-blue-700' },
-  partial:   { label: 'Parcial',  cls: 'bg-amber-100 text-amber-700' },
-  paid:      { label: 'Pagada',   cls: 'bg-green-100 text-green-700' },
-  cancelled: { label: 'Anulada',  cls: 'bg-red-100 text-red-700' },
+  issued:  { label: 'Emitida', cls: 'bg-blue-100 text-blue-700' },
+  partial: { label: 'Parcial', cls: 'bg-amber-100 text-amber-700' },
+  paid:    { label: 'Pagada',  cls: 'bg-green-100 text-green-700' },
 } as const;
 
 const INVOICES = [
-  { num: '0028', status: 'paid',    name: 'María López',   date: '20 jun', dr: 'Mejía',  total: 'L 1,850.00' },
-  { num: '0027', status: 'partial', name: 'Carlos Núñez',  date: '19 jun', dr: 'Rivera', total: 'L 4,200.00', paid: 'Pagado L 2,000.00' },
-  { num: '0026', status: 'issued',  name: 'Ana Castro',    date: '18 jun', dr: 'Mejía',  total: 'L 950.00' },
-  { num: '0025', status: 'paid',    name: 'Luis Pérez',    date: '17 jun', dr: 'Rivera', total: 'L 3,400.00' },
+  { num: '0028', status: 'paid',    name: 'María López',  date: '20 jun', dr: 'Mejía',  total: 'L 1,850.00' },
+  { num: '0027', status: 'partial', name: 'Carlos Núñez', date: '19 jun', dr: 'Rivera', total: 'L 4,200.00', paid: 'Pagado L 2,000.00' },
+  { num: '0026', status: 'issued',  name: 'Ana Castro',   date: '18 jun', dr: 'Mejía',  total: 'L 950.00' },
 ] as const;
 
 function MockFinance() {
   return (
     <BrowserChrome url="odontiacloud.com/dental-sur/finanzas">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="relative flex-1">
-          <div className="w-full pl-7 pr-3 py-1.5 border border-gray-200 rounded-lg bg-white text-[11px] text-gray-400">Buscar # o paciente…</div>
+      <div className="grid grid-cols-2 gap-2 mb-3">
+        <div className="rounded-lg bg-white border border-gray-100 p-2.5">
+          <div className="text-[9px] text-gray-400 uppercase tracking-wide flex items-center gap-1"><BarChart3 className="w-3 h-3" /> Ingresos del mes</div>
+          <div className="text-sm font-bold text-gray-900 mt-0.5">L 48,350.00</div>
         </div>
-        <div className="text-[10px] px-2 py-1.5 border border-gray-200 rounded-lg bg-white text-gray-600">Todos</div>
-        <div className="text-[10px] px-2 py-1.5 bg-blue-600 text-white rounded-lg font-medium">+ Nueva factura</div>
+        <div className="rounded-lg bg-white border border-gray-100 p-2.5">
+          <div className="text-[9px] text-gray-400 uppercase tracking-wide flex items-center gap-1"><Search className="w-3 h-3" /> Por cobrar</div>
+          <div className="text-sm font-bold text-amber-600 mt-0.5">L 6,150.00</div>
+        </div>
       </div>
       <div className="space-y-1.5">
         {INVOICES.map(inv => {
@@ -554,86 +799,6 @@ function MockFinance() {
             </div>
           );
         })}
-      </div>
-    </BrowserChrome>
-  );
-}
-
-/* Pantalla pública de firma del consentimiento (PublicConsent.tsx) */
-function MockConsent() {
-  return (
-    <BrowserChrome url="odontiacloud.com/consentimiento/k7p2x">
-      <div className="rounded-xl overflow-hidden border border-gray-100 bg-white">
-        <div className="bg-gradient-to-r from-[#0f2f4f] via-[#1e6f9f] to-[#36c1d6] text-white px-4 py-4">
-          <p className="text-blue-100 text-[9px] uppercase tracking-wide">Consentimiento informado</p>
-          <h4 className="text-base font-bold mt-0.5">Tratamiento de ortodoncia</h4>
-          <span className="inline-flex items-center gap-1 mt-2 text-[10px] px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700">
-            Pendiente de firma
-          </span>
-        </div>
-        <div className="px-4 py-3 space-y-2">
-          <div className="space-y-1">
-            <div className="h-1.5 rounded bg-gray-100 w-full" />
-            <div className="h-1.5 rounded bg-gray-100 w-11/12" />
-            <div className="h-1.5 rounded bg-gray-100 w-4/5" />
-          </div>
-          <div>
-            <p className="text-[9px] text-gray-400 uppercase tracking-wide mb-1">Tu firma</p>
-            <div className="relative h-16 rounded-lg border border-dashed border-gray-300 bg-gray-50 overflow-hidden">
-              <svg viewBox="0 0 200 60" className="absolute inset-0 w-full h-full">
-                <path d="M10 42 C 30 12, 42 12, 52 36 S 78 54, 92 30 C 104 12, 120 20, 132 38 S 168 44, 190 22"
-                  fill="none" stroke="#1e6f9f" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 pt-1">
-            <QrCode className="w-8 h-8 text-gray-400 shrink-0" />
-            <span className="text-[9px] text-gray-400 flex-1 leading-tight">Escanea el QR para firmar desde tu celular</span>
-            <span className="text-[10px] px-3 py-1.5 bg-blue-600 text-white rounded-lg font-medium">Firmar</span>
-          </div>
-        </div>
-      </div>
-    </BrowserChrome>
-  );
-}
-
-/* Detalle de un plan de tratamiento con progreso por sesión (TreatmentsTab.tsx) */
-const PLAN_SESSIONS = [
-  { n: 1, date: '05 may', s: 'completed', label: 'Completada' },
-  { n: 2, date: '19 may', s: 'completed', label: 'Completada' },
-  { n: 3, date: '02 jun', s: 'scheduled', label: 'Programada' },
-  { n: 4, date: '16 jun', s: 'scheduled', label: 'Programada' },
-] as const;
-
-function MockTreatment() {
-  const done = PLAN_SESSIONS.filter(s => s.s === 'completed').length;
-  return (
-    <BrowserChrome url="odontiacloud.com/dental-sur/pacientes">
-      <div className="text-[10px] uppercase tracking-wider text-blue-600 font-semibold">Plan de tratamiento</div>
-      <div className="text-base font-bold text-gray-900 mt-0.5">Ortodoncia · Ana Castro</div>
-      <div className="flex items-center gap-3 mt-2 mb-3">
-        <span className="text-[10px] text-gray-500">Total <span className="font-semibold text-gray-800">L 12,000.00</span></span>
-        <span className="text-[10px] text-gray-500">Por sesión <span className="font-semibold text-gray-800">L 3,000.00</span></span>
-      </div>
-      <div className="mb-3">
-        <div className="flex items-center justify-between text-[9px] text-gray-400 mb-1">
-          <span>Avance</span><span>{done} de {PLAN_SESSIONS.length} sesiones</span>
-        </div>
-        <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-          <div className="h-full bg-blue-600 rounded-full" style={{ width: `${(done / PLAN_SESSIONS.length) * 100}%` }} />
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        {PLAN_SESSIONS.map(s => (
-          <div key={s.n} className="flex items-center gap-3 p-2 rounded-lg bg-white border border-gray-100">
-            <div className="w-6 h-6 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold flex items-center justify-center shrink-0">{s.n}</div>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-medium text-gray-900">Sesión {s.n}</div>
-              <div className="text-[10px] text-gray-400">{s.date}</div>
-            </div>
-            <div className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${STATUS_PILL[s.s]}`}>{s.label}</div>
-          </div>
-        ))}
       </div>
     </BrowserChrome>
   );

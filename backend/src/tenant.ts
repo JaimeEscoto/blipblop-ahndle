@@ -5,6 +5,7 @@ import pool from './database';
 export const RESERVED_SLUGS = new Set([
   'www', 'api', 'app', 'admin', 'superadmin', 'mail', 'ftp',
   'localhost', 'staging', 'dev', 'login', 'crear-clinica', 'crear-cuenta', 'cita', 'demo',
+  'consentimiento', 'terminos',
 ]);
 
 export interface ClinicContext {
