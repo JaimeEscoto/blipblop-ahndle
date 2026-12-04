@@ -6,6 +6,7 @@ import { generateInvoicePDF } from '../utils/generateInvoicePDF';
 import { currentSlug, withSlug } from '../tenant';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { todayISO } from '../utils/date';
 import { Plus, Trash2, Pencil, FileText, Calendar, X, Receipt, Wallet, BarChart3, Search, CreditCard, Banknote, Smartphone, MoreHorizontal, Printer, Package } from 'lucide-react';
 
 // Sube el PDF de la factura al storage (best-effort: si falla, no rompe la creación).
@@ -395,7 +396,7 @@ function CreateInvoiceModal({ currency, settings, mode, prefilledAppointmentId, 
   onClose: () => void; onCreated: () => void;
 }) {
   const isSupply = mode === 'supply';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO(settings?.timezone);
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -1009,7 +1010,7 @@ function AddPaymentModal({ invoiceId, balance, currency, onClose, onAdded }: {
   const [amount, setAmount] = useState(String(balance));
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [reference, setReference] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(todayISO());
   const [notes, setNotes] = useState('');
   const [error, setError] = useState(''); const [loading, setLoading] = useState(false);
 
@@ -1077,7 +1078,7 @@ function AddPaymentModal({ invoiceId, balance, currency, onClose, onAdded }: {
 // ════════════════════════════════════════════════════════════════════════
 
 function ReportTab({ currency }: { currency: string }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const startMonth = today.slice(0, 8) + '01';
   const [from, setFrom] = useState(startMonth);
   const [to, setTo] = useState(today);

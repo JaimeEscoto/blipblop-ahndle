@@ -3,13 +3,10 @@ import pool from '../database';
 import { generatePublicCode } from '../utils/code';
 import { requireAuth, requireClinicMember } from '../auth';
 import { requireClinic } from '../tenant';
+import { clinicToday } from '../lib/time';
 
 const router = Router();
 
-// Fecha "hoy" en la zona horaria de la clínica (independiente del TZ del servidor)
-function clinicToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
-}
 
 // Verifica que el paciente y el médico referenciados pertenezcan a la clínica.
 // Evita que una sesión de una clínica cree/edite citas apuntando a pacientes o
@@ -21,8 +18,9 @@ async function ensureRefsInClinic(userId: any, doctorId: any, clinicId: number):
   ]);
   return !!u.rows[0] && !!d.rows[0];
 }
-function isPastDate(date: string): boolean {
-  return date < clinicToday();
+// Compara contra "hoy" en la zona horaria de la clínica (no la del servidor).
+function isPastDate(date: string, timezone: string): boolean {
+  return date < clinicToday(timezone);
 }
 
 // SELECT reducido para la vista pública (sin email/teléfono del paciente)
@@ -163,7 +161,7 @@ router.post('/', async (req: Request, res: Response) => {
   if (!(await ensureRefsInClinic(user_id, doctor_id, req.clinic!.id))) {
     return res.status(404).json({ error: 'Paciente o médico no encontrado' });
   }
-  if (isPastDate(date)) {
+  if (isPastDate(date, req.clinic!.timezone)) {
     return res.status(400).json({ error: 'No se pueden agendar citas en una fecha pasada' });
   }
   const conflict = await pool.query(
@@ -199,7 +197,7 @@ router.put('/:id', async (req: Request, res: Response) => {
   }
   const current = await pool.query('SELECT TO_CHAR(date, $2) AS date FROM appointments WHERE id=$1 AND clinic_id=$3',
     [req.params.id, 'YYYY-MM-DD', req.clinic!.id]);
-  if (current.rows[0] && date !== current.rows[0].date && isPastDate(date)) {
+  if (current.rows[0] && date !== current.rows[0].date && isPastDate(date, req.clinic!.timezone)) {
     return res.status(400).json({ error: 'No se pueden reprogramar citas a una fecha pasada' });
   }
   const conflict = await pool.query(
@@ -324,7 +322,7 @@ router.patch('/:id/status', async (req: Request, res: Response) => {
           );
           const tax = round2(subtotal * (taxRate / 100));
           const total = round2(subtotal + tax);
-          const today = new Date().toISOString().slice(0, 10);
+          const today = clinicToday(req.clinic!.timezone);
 
           const c = await client.query('SELECT next_invoice_number FROM clinics WHERE id = $1 FOR UPDATE', [req.clinic!.id]);
           const number = c.rows[0].next_invoice_number;

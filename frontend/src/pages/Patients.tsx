@@ -4,6 +4,7 @@ import { api, User, Doctor, ClinicalRecord, MedicalInfo, PatientBalance } from '
 import Attachments from '../components/Attachments';
 import Consents from '../components/Consents';
 import TreatmentsTab from '../components/TreatmentsTab';
+import PrescriptionsTab from '../components/PrescriptionsTab';
 import {
   Plus, Pencil, Trash2, Search, Upload, Download, CheckCircle, AlertCircle,
   ChevronDown, ChevronUp, Paperclip, Receipt, Activity,
@@ -185,7 +186,7 @@ export default function Patients() {
 
   // Expediente expandido: pestaña activa + datos clínicos cargados perezosamente
   const [expandedUser, setExpandedUser] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<'data' | 'history' | 'info' | 'odontogram' | 'treatments' | 'files' | 'consents'>('data');
+  const [activeTab, setActiveTab] = useState<'data' | 'history' | 'info' | 'odontogram' | 'treatments' | 'prescriptions' | 'files' | 'consents'>('data');
   const [records, setRecords] = useState<Record<number, ClinicalRecord[]>>({});
   const [medicalInfos, setMedicalInfos] = useState<Record<number, MedicalInfo | null>>({});
   const [openChart, setOpenChart] = useState<number | null>(null);
@@ -511,7 +512,7 @@ export default function Patients() {
               <div className="border-t border-gray-100 dark:border-gray-700 px-4 pb-4">
                 {/* Tabs */}
                 <div className="flex gap-1 my-3 bg-gray-100 dark:bg-gray-900/40 rounded-lg p-1 overflow-x-auto">
-                  {(['data', 'history', 'info', 'odontogram', 'treatments', 'files', 'consents'] as const).map(tab => (
+                  {(['data', 'history', 'info', 'odontogram', 'treatments', 'prescriptions', 'files', 'consents'] as const).map(tab => (
                     <button key={tab} onClick={() => setActiveTab(tab)}
                       className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${activeTab === tab ? 'bg-white dark:bg-gray-700 shadow text-blue-600 dark:text-blue-300' : 'text-gray-500 dark:text-gray-400'}`}>
                       {tab === 'data' ? 'Datos'
@@ -519,6 +520,7 @@ export default function Patients() {
                         : tab === 'info' ? t('records.tabInfo')
                         : tab === 'odontogram' ? t('records.tabOdontogram')
                         : tab === 'treatments' ? 'Tratamientos'
+                        : tab === 'prescriptions' ? 'Recetas'
                         : tab === 'files' ? t('records.tabFiles')
                         : 'Consentimientos'}
                     </button>
@@ -640,6 +642,12 @@ export default function Patients() {
 
                 {activeTab === 'treatments' && (
                   <TreatmentsTab userId={u.id} doctors={doctors} currency={currency} />
+                )}
+
+                {activeTab === 'prescriptions' && (
+                  <div className="pt-1">
+                    <PrescriptionsTab user={u} doctors={doctors} allergies={medicalInfos[u.id]?.allergies} />
+                  </div>
                 )}
 
                 {activeTab === 'files' && (

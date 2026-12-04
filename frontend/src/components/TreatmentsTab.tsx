@@ -4,6 +4,7 @@ import { api, TreatmentPlan, TreatmentPlanDetail, Doctor, Procedure } from '../a
 import { formatMoney } from '../utils/money';
 import { withSlug } from '../tenant';
 import Modal from './Modal';
+import { todayISO, toLocalISODate } from '../utils/date';
 import { Plus, Pencil, X, Calendar, Clock, CheckCircle, AlertCircle, XCircle, RotateCcw, Receipt } from 'lucide-react';
 
 interface Props {
@@ -248,7 +249,7 @@ function CreatePlanModal({
   userId: number; doctors: Doctor[]; procedures: Procedure[]; currency: string;
   onClose: () => void; onCreated: () => void;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const [procedureId, setProcedureId] = useState('');
   const [doctorId, setDoctorId] = useState('');
   const [sessions, setSessions] = useState('1');
@@ -278,12 +279,12 @@ function CreatePlanModal({
   // Preview de las fechas (primeras 5 + última si hay más)
   const previewDates: string[] = [];
   if (startDate) {
-    const baseTime = new Date(`${startDate}T00:00:00`).getTime();
+    const baseTime = new Date(`${startDate}T12:00:00`).getTime(); // mediodía: inmune a cambios de horario
     const weekMs = 7 * 24 * 60 * 60 * 1000;
     const limit = Math.min(sessionsN, 5);
     for (let i = 0; i < limit; i++) {
       const d = new Date(baseTime + i * Number(intervalWeeks) * weekMs);
-      previewDates.push(d.toISOString().slice(0, 10));
+      previewDates.push(toLocalISODate(d));
     }
   }
 

@@ -11,6 +11,7 @@ export interface ClinicContext {
   id: number;
   slug: string;
   name: string;
+  timezone: string; // zona IANA para calcular "hoy" (ej. America/Tegucigalpa)
 }
 
 declare global {
@@ -66,7 +67,7 @@ export async function requireClinic(req: Request, res: Response, next: NextFunct
   if (!slug) return res.status(404).json({ error: 'Clínica no especificada' });
 
   const { rows } = await pool.query(
-    'SELECT id, slug, name FROM clinics WHERE slug = $1',
+    'SELECT id, slug, name, timezone FROM clinics WHERE slug = $1',
     [slug]
   );
   if (!rows[0]) return res.status(404).json({ error: 'Clínica no encontrada' });
@@ -81,7 +82,7 @@ export async function attachClinic(req: Request, _res: Response, next: NextFunct
   req.clinicSlug = slug || undefined;
   req.isSuperAdminHost = isSuperAdminHost(req);
   if (slug) {
-    const { rows } = await pool.query('SELECT id, slug, name FROM clinics WHERE slug = $1', [slug]);
+    const { rows } = await pool.query('SELECT id, slug, name, timezone FROM clinics WHERE slug = $1', [slug]);
     if (rows[0]) req.clinic = rows[0];
   }
   next();
